@@ -491,6 +491,7 @@ pub inline fn usart2_dma_is_busy() bool {
 
 // The interrupt version
 
+/// Not actually used
 const RingBufferError = error{
     Full,
     Empty,
@@ -506,6 +507,7 @@ const UsartMessage = struct {
 };
 
 var usart2_DMA_RingQueue: ds.RingQueue(UsartMessage, 16) = .{};
+var splitRingQueue: ds.RingQueue(UsartMessage, 8) = .{};
 
 // Queue structure.
 // Have a queue element.
@@ -514,7 +516,7 @@ var usart2_DMA_RingQueue: ds.RingQueue(UsartMessage, 16) = .{};
 // Or, you can flatten it.
 // Need a ring queue.
 
-pub fn startUsart2DMATransfer(buffer: [*]u8, count: u16) void {
+pub fn startUsart2DMATransfer(buffer: [*]const u8, count: u16) void {
     if (count > print_message_capacity) {
         // Bad case.
         return;
@@ -531,7 +533,7 @@ pub fn startUsart2DMATransfer(buffer: [*]u8, count: u16) void {
         .channel = .ch4,
 
         .peripheral_address = &usart2.data,
-        .memory_address_0 = buffer,
+        .memory_address_0 = @constCast(buffer),
         .memory_address_1 = null,
         .count = count,
     };
@@ -542,10 +544,33 @@ pub fn startUsart2DMATransfer(buffer: [*]u8, count: u16) void {
 var msgWritting: UsartMessage = .{};
 
 pub fn usart2_write_dma(str: []const u8) usize {
+    if (str.len <= print_message_capacity) {
+        // Must split it
+        return usart2_write_dma_short(str);
+    }
+
+    const messages = ds.splitTextLength(str, print_message_capacity, 0) catch {
+        return 0;
+    };
+
+    var total_length: usize = 0;
+    for (messages.slices) |short_string| {
+        const partial_length = usart2_write_dma_short(short_string);
+        total_length += partial_length;
+        if (partial_length == 0) {
+            break;
+        }
+    }
+
+    return total_length;
+}
+
+/// This assume already small messages that fits
+///
+fn usart2_write_dma_short(str: []const u8) usize {
     //
     if (str.len > print_message_capacity) {
-        // Must split it
-        return str.len; // for now
+        return 0;
     }
 
     // @memcpy(write_buffer[0..str.len], str[0..str.len]);
@@ -558,7 +583,6 @@ pub fn usart2_write_dma(str: []const u8) usize {
         usart2_DMA_RingQueue.enqueueSlice(str, print_message_capacity) catch {
             return 0;
         };
-        while (true) {}
     } else {
         @memcpy(msgWritting.msg[0..str.len], str);
         startUsart2DMATransfer(&msgWritting.msg, @intCast(str.len));
@@ -595,14 +619,18 @@ export fn DMA1_S6_Handler() void {
         // If using ring buffer, we must
 
         // Check if queue is empty
-        const queue_empty = true;
+        const queue_empty = usart2_DMA_RingQueue.isEmpty();
         if (queue_empty) {
             usart2_dma_busy = false;
             return;
         }
-        // Queue is not busy. Must dequeue
-        // And enqueue the new one
+        const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
+            // This
+            @panic("In DMA1_S6_Handler (Usart2 DMA)... Race condition happened! Queue should not be empty at this point ");
+        };
 
+        msgWritting = msg;
+        startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
     }
 
     // This works because it has the same structure

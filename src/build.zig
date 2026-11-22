@@ -105,6 +105,8 @@ pub fn build(b: *std.Build) void {
 
     std_options_module.addImport("stdio", stdio_module);
 
+    data_structures_modules.addImport("common_variables", common_variables_modules);
+
     usart_module.addImport("macros", macros_module);
     usart_module.addImport("dma", dma_module);
     usart_module.addImport("data_structures", data_structures_modules);

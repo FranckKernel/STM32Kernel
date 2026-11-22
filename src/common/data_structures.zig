@@ -47,9 +47,9 @@ pub fn RingQueue(comptime T: type, comptime capacity: usize) type {
             self.count += 1;
         }
 
-        pub fn dequeue(self: *Self) ?T {
+        pub fn dequeue(self: *Self) !T {
             if (self.count == 0) {
-                return null;
+                return error.Empty;
             }
 
             const item = self.buffer[self.head_idx];
@@ -66,4 +66,48 @@ pub fn RingQueue(comptime T: type, comptime capacity: usize) type {
             return self.count == capacity;
         }
     };
+}
+
+const common_variables = @import("common_variables");
+const print_message_capacity = common_variables.print_message_capacity;
+const default_max_dim: usize = 8;
+
+const SplitResult = struct {
+    slices: [default_max_dim][]const u8,
+    len: usize,
+};
+
+///
+///
+/// Use max_dim = 0 for default behavior. (It will have 8)
+pub fn splitTextLength(
+    text: []const u8,
+    length: usize,
+    comptime max_dim: usize,
+) !SplitResult {
+    if (length == 0) return error.InvalidLength;
+
+    const a: usize = text.len / length;
+    const r: usize = text.len % length;
+
+    const used_max_dim: usize = comptime if (max_dim == 0) default_max_dim else max_dim;
+    const number_of_slices: usize = if (r > 0) a + 1 else a;
+
+    if (number_of_slices > used_max_dim) {
+        return error.TooBig;
+    }
+
+    var ret: SplitResult = .{
+        .slices = undefined,
+        .len = number_of_slices,
+    };
+
+    for (0..number_of_slices) |i| {
+        const start = i * length;
+        const end = @min(start + length, text.len);
+
+        ret.slices[i] = text[start..end];
+    }
+
+    return ret;
 }
