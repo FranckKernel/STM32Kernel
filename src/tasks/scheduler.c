@@ -46,6 +46,8 @@ void Timer3Handler(void)
 	set_pwm_duty(TIMER4, ch1, brightness);
 }
 
+// IMPORTANT: The registers are not saved and restored!
+// So, this would cause weird behavior when registers are saved and restored
 void Timer2Handler(void)
 {
 	// This is my simple scheduler.
