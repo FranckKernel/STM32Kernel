@@ -238,7 +238,7 @@ int main(void)
 		enable_dma_clock(DMA1);
 		enable_dma_clock(DMA2);
 	}
-	// zig_main();
+	zig_main();
 	while (1)
 	{
 		uint8_t button = !gpio_read(INPUT_LETTER, INPUT_PIN);
