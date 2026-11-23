@@ -39,7 +39,7 @@ export fn zig_main() noreturn {
     //     // @compileLog("Index:", i);
     // };
     inline for (0..8) |i| {
-        _ = stdio.printb("The letter is .{}\n", .{i});
+        _ = stdio.printb("The letter is .{}\n", .{i}) catch {};
     }
 
     if (true) {

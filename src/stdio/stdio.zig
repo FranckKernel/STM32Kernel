@@ -10,6 +10,13 @@ pub inline fn activateModuleStdio() void {
 }
 // ===============
 
+const WriteError = error{
+    NotAll,
+    CantFormat,
+    NotAllAndCantFormat,
+    CantWriteAtAll,
+};
+
 // extern fn usart2_write(ptr: [*]const u8, len: usize) i32;
 
 // C import is depracated
@@ -19,15 +26,15 @@ pub inline fn activateModuleStdio() void {
 fn write(
     bytes: []const u8,
     comptime hardware_writer: *const fn ([]const u8) usize,
-) i32 {
+) WriteError!usize {
     const bytes_written: usize = hardware_writer(bytes);
     // const bytes_written: i32 = usart2_write(bytes.ptr, bytes.len);
 
     if (bytes_written != bytes.len) {
-        return -@as(i32, @intCast(bytes_written));
+        return WriteError.NotAll;
     }
 
-    return @intCast(bytes_written);
+    return bytes_written;
 }
 
 const print_message_capacity = common_variables.print_message_capacity;
@@ -35,42 +42,57 @@ const print_message_capacity = common_variables.print_message_capacity;
 fn print(
     comptime fmt: []const u8,
     args: anytype,
-    comptime writer: *const fn ([]const u8) i32,
-) i32 {
+    comptime writer: *const fn ([]const u8) WriteError!usize,
+) WriteError!usize {
     var buf: [print_message_capacity]u8 = undefined;
     const s = std.fmt.bufPrint(&buf, fmt, args) catch {
-        const nbr_of_written_char: i32 = writer(&buf); // formatting ran out of space: send what fit
-        _ = writer("...\r\n");
-        return -@as(i32, @intCast(@abs(nbr_of_written_char))); // yeah, the @abs always returning an u32 is bad...
+        //
+        const nbr_of_written_char: usize = writer(&buf) catch {
+            return WriteError.NotAllAndCantFormat;
+        }; // formatting ran out of space: send what fit
+
+        _ = nbr_of_written_char;
+
+        _ = writer("...\r\n") catch {
+            return WriteError.CantWriteAtAll;
+        };
+        return error.CantFormat;
     };
-    return writer(s);
+
+    return try writer(s);
 }
 
 fn vprint(
     comptime fmt: []const u8,
     args: anytype,
-    comptime writer: *const fn ([]const u8) i32,
+    comptime writer: *const fn ([]const u8) WriteError!usize,
 ) void {
     var buf: [print_message_capacity]u8 = undefined;
     const s = std.fmt.bufPrint(&buf, fmt, args) catch {
-        _ = writer(&buf); // formatting ran out of space: send what fit
-        _ = writer("...\r\n");
+        _ = writer(&buf) catch {
+            return;
+        }; // formatting ran out of space: send what fit
+        _ = writer("...\r\n") catch {
+            return;
+        };
         return;
     };
 
-    _ = writer(s);
+    _ = writer(s) catch {};
     return;
 }
 
-pub fn writep(bytes: []const u8) i32 {
-    return write(bytes, usart.usart2_write);
+// ============================== Foreground
+
+pub fn writep(bytes: []const u8) WriteError!usize {
+    return try write(bytes, usart.usart2_write);
 }
 
 pub fn printp(
     comptime fmt: []const u8,
     args: anytype,
-) i32 {
-    return print(fmt, args, writep);
+) WriteError!usize {
+    return try print(fmt, args, writep);
 }
 
 pub fn vprintp(
@@ -82,12 +104,12 @@ pub fn vprintp(
 
 // ==================== Background with STDIO ================
 
-pub fn writeb(bytes: []const u8) i32 {
-    return write(bytes, usart.usart2_write_background);
+pub fn writeb(bytes: []const u8) WriteError!usize {
+    return try write(bytes, usart.usart2_write_background);
 }
 
-pub fn printb(comptime fmt: []const u8, args: anytype) i32 {
-    return print(fmt, args, writeb);
+pub fn printb(comptime fmt: []const u8, args: anytype) WriteError!usize {
+    return try print(fmt, args, writeb);
 }
 
 pub noinline fn vprintb(comptime fmt: []const u8, args: anytype) void {
@@ -96,12 +118,12 @@ pub noinline fn vprintb(comptime fmt: []const u8, args: anytype) void {
 
 // ================================ DMA version ===============
 
-pub fn write_dma(bytes: []const u8) i32 {
-    return write(bytes, usart.usart2_write_dma);
+pub fn write_dma(bytes: []const u8) WriteError!usize {
+    return try write(bytes, usart.usart2_write_dma);
 }
 
-pub fn printd(comptime fmt: []const u8, args: anytype) i32 {
-    return print(fmt, args, write_dma);
+pub fn printd(comptime fmt: []const u8, args: anytype) WriteError!usize {
+    return try print(fmt, args, write_dma);
 }
 
 pub noinline fn vprintd(comptime fmt: []const u8, args: anytype) void {
@@ -109,6 +131,8 @@ pub noinline fn vprintd(comptime fmt: []const u8, args: anytype) void {
 }
 
 // ====================== Stdio writter.
+
+const stdio_writter = writeb;
 
 fn uartDrain(
     w: *std.Io.Writer,
@@ -122,16 +146,17 @@ fn uartDrain(
     // Preserve the correct return-count semantics.
     // Keep transmitting only print_msg[0..offset].
 
+    var written: usize = 0;
     // First transmit the internal buffer.
-    const ret_write = writeb(w.buffered());
-    if (ret_write < 0) {
+    const internal_buffer_len = stdio_writter(w.buffered()) catch {
         return error.WriteFailed;
-    }
+    };
+    written += internal_buffer_len;
     w.end = 0;
 
     for (data[0 .. data.len - 1]) |slice| {
         // A good idea would be to check the slice length.
-        // And merge slices
+        // And merge slices (That's what I'm doing)
         if (slice.len > print_message_capacity) {
             return error.WriteFailed;
         }
@@ -139,7 +164,6 @@ fn uartDrain(
 
     // Then transmit additional slices.
 
-    var written: usize = 0;
     var current_left_index: usize = 0;
     var current_right_index: usize = 1;
     while (true) {
@@ -177,7 +201,9 @@ fn uartDrain(
             offset += slice.len;
         }
 
-        writeb(print_msg[0..offset]) catch {
+        // If _ = len, then it failed. So, no point in checking the length written.
+        // The length written is naturally slice.len
+        _ = stdio_writter(print_msg[0..offset]) catch {
             return error.WriteFailed;
         };
         written += offset;
@@ -213,7 +239,10 @@ fn uartDrain(
             @memcpy(print_msg[offset..][0..last.len], last);
         }
 
-        // try writeb(print_msg[0 .. max_splat * last.len]);
+        // Once more, then length here should be print_msg.len;
+        _ = stdio_writter(print_msg[0 .. max_splat * last.len]) catch {
+            return error.WriteFailed;
+        };
         written += max_splat * last.len;
     }
 
@@ -229,7 +258,9 @@ fn uartDrain(
             }
         }
 
-        // try writeb(print_msg[0..remaining_len]);
+        _ = stdio_writter(print_msg[0..remaining_len]) catch {
+            return error.WriteFailed;
+        };
         written += remaining_len;
     }
 
