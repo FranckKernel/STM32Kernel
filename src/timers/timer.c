@@ -4,6 +4,8 @@ volatile timer_registers_t *const timers[] = {
 	(volatile timer_registers_t *)TIMER3_MMIO_BASE,
 	(volatile timer_registers_t *)TIMER4_MMIO_BASE,
 	(volatile timer_registers_t *)TIMER5_MMIO_BASE,
+
+	// Could put other timers here
 };
 
 void configure_timer32(enum TIMER_NUMBER timer_number, uint16_t prescaler_value, uint32_t arr)
@@ -39,8 +41,8 @@ void configure_timer16(enum TIMER_NUMBER timer_number, uint16_t prescaler_value,
 	// moved to start timer
 }
 
-
-void configure_timerPWM_channel_config(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel) {
+void configure_timerPWM_channel_config(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel)
+{
 
 	switch (channel)
 	{
@@ -100,7 +102,7 @@ void configure_timerPWM_channel_config(enum TIMER_NUMBER timer_number, enum TIME
 	}
 }
 
-/* 
+/*
    Make a version for multiple channels
 
 */
@@ -111,22 +113,19 @@ void configure_timerPWM(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL chann
 		// Error, arr value too big
 	}
 
-
 	// Timer 2 initial clock = 96 Mhz. Timer 2 must be enabled in rcc
 	timers[timer_number]->psc.prescaler_value = prescaler_value - 1; // Now 1 Mhz
 	timers[timer_number]->arr.arr16			  = max_timer_value - 1; // Now 10 Khz
 
 	configure_timerPWM_channel_config(timer_number, channel);
 
-
-
 	timers[timer_number]->egr.update_generation		  = 1;
 	timers[timer_number]->sr.update_interrupt_pending = 0;
 }
 
-
-void configure_timerPWM_many(enum TIMER_NUMBER timer_number, struct TIMMER_CHANNEL_ARRAY channels, uint16_t prescaler_value, uint32_t max_timer_value) {
-
+void configure_timerPWM_many(
+	enum TIMER_NUMBER timer_number, struct TIMMER_CHANNEL_ARRAY channels, uint16_t prescaler_value, uint32_t max_timer_value)
+{
 
 	if ((timer_number == TIMER3) || ((timer_number == TIMER4) && (max_timer_value > 0xFFFF)))
 	{
@@ -137,17 +136,14 @@ void configure_timerPWM_many(enum TIMER_NUMBER timer_number, struct TIMMER_CHANN
 	timers[timer_number]->psc.prescaler_value = prescaler_value - 1; // Now 1 Mhz
 	timers[timer_number]->arr.arr16			  = max_timer_value - 1; // Now 10 Khz
 
-	for (uint8_t channel_index = 0 ; channel_index < channels.channel_count ; channel_index++ ) {
+	for (uint8_t channel_index = 0; channel_index < channels.channel_count; channel_index++)
+	{
 		enum TIMER_CHANNEL channel = channels.channels[channel_index];
-	configure_timerPWM_channel_config(timer_number, channel);
-
+		configure_timerPWM_channel_config(timer_number, channel);
 	}
-
-
 
 	timers[timer_number]->egr.update_generation		  = 1;
 	timers[timer_number]->sr.update_interrupt_pending = 0;
-
 }
 
 void set_pwm_duty(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel, uint32_t value)
@@ -164,4 +160,10 @@ void set_pwm_duty(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel, ui
 	case ch3: timers[timer_number]->ccr3.full32 = value; break;
 	case ch4: timers[timer_number]->ccr4.full32 = value; break;
 	}
+}
+
+// The return value is u32, but it is u16 for certain timers.
+uint32_t get_timer_count(enum TIMER_NUMBER timer_number)
+{
+	return timers[timer_number]->cnt.count32;
 }

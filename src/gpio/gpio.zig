@@ -247,18 +247,7 @@ const gpio: [7]*volatile GpioXRegister = .{
 // PUBLIC GPIO API
 // ============================================================================
 pub fn gpioPortModeSetup(port: GpioPortLetter, pin: u8, mode: GpioPortMode) void {
-    const manual_method: bool = false;
-
-    comptime if (manual_method == true) {
-        var reg = gpio[port].mode;
-        reg.pin[pin] = mode;
-
-        // One or the other
-        // macros.write32(&gpio[port].mode, reg);
-        gpio[port].mode = reg;
-    } else {
-        gpio[port].mode.pin[pin] = mode;
-    };
+    gpio[port].mode.pin[pin] = mode;
 }
 
 pub fn gpioOutputTypeSetup(port: GpioPortLetter, pin: u8, output_type: GpioPortOutputType) void {

@@ -278,7 +278,7 @@ pub fn test_io_writter() void {
         },
     };
 
-    writer.print("123456  12hex={x}", .{12}) catch {
+    writer.print("TESTING IO Writter: 123456  12hex={x}", .{12}) catch {
         return;
     };
 }
@@ -301,7 +301,7 @@ pub fn to_bin32(v: u32) Bin32 {
     return .{ .v = v };
 }
 
-extern fn wait_seconds(seconds: f32) void;
+extern fn wait_seconds_noop(seconds: f32) void;
 
 pub noinline fn print_example() void {
     const sr: u32 = (0x4000_4400);
@@ -317,6 +317,6 @@ pub noinline fn print_example() void {
     // vprintb("sr = {f}\r\n", .{Bin32{ .v = 0x4000_4400 }});
     vprintb("sr2 = {f}\r\n", .{to_bin32(0x4000_4400)});
 
-    wait_seconds(0.5); // Need a wait. Otherwise fucked
+    wait_seconds_noop(0.5); // Need a wait. Otherwise fucked
     vprintb("End of the tests/example\n", .{});
 }

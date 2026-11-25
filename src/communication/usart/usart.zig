@@ -3,6 +3,9 @@ const macros = @import("macros");
 const dma = @import("dma");
 const ds = @import("data_structures");
 
+// Undeeded
+const gpio = @import("gpio");
+
 const common_variables = @import("common_variables");
 // const macros_direct = @import("../../common/macros.zig");
 
@@ -271,7 +274,7 @@ pub fn config_usart(usart: *volatile Usart, config: UsartConfig) void {
     const temp_brr: UsartBRR = .{ .div_mantissa = @truncate(div), .div_fraction = @truncate(fraction_divisor) };
 
     // In fixed signed representation
-    write32(&usart.brr, temp_brr);
+    usart.brr = temp_brr;
 
     // Writting to CR
     var cr1_temp: UsartCR1 = usart.cr1;
@@ -452,6 +455,8 @@ fn usart2_tx_isr() void {
 }
 
 // export for C, pub for well pub
+
+var level: gpio.GpioOutputData = .low;
 export fn Usart2Handler() void {
     // pub fn Usart2Handler() void {
     const status: UsartStatus = read32(&usart2.status);
@@ -472,6 +477,9 @@ export fn Usart2Handler() void {
         const data: UsartData = read32(&usart2.data);
         const c: u8 = @intCast(data.data);
         _ = write_u8(usart2, c);
+
+        level = if (level == .low) .high else .low;
+        // gpio.gpioWrite(.a, 5, level);
 
         // Enter is \r
         if (c == '\r') {

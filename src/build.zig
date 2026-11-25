@@ -27,9 +27,12 @@ pub fn build(b: *std.Build) void {
     });
 
     // ======================= Specific modules
+    const support_array_in_packed_struct: bool = false;
+
+    const gpio_path = if (support_array_in_packed_struct) "gpio/gpio.zig" else "gpio/gpio_c.zig";
 
     const gpio_module = b.createModule(.{
-        .root_source_file = b.path("gpio/gpio.zig"),
+        .root_source_file = b.path(gpio_path),
         .target = target,
         .optimize = optimize,
     });
@@ -109,6 +112,7 @@ pub fn build(b: *std.Build) void {
 
     usart_module.addImport("macros", macros_module);
     usart_module.addImport("dma", dma_module);
+    usart_module.addImport("gpio", gpio_module);
     usart_module.addImport("data_structures", data_structures_modules);
     usart_module.addImport("common_variables", common_variables_modules);
 

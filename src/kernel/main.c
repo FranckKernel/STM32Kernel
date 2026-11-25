@@ -23,7 +23,7 @@ uint16_t			  pwm_duty_steps = GET_TIMER_MAX_COUNTER_CUSTOM(10000, pwm_prescaler)
 #	include <string.h>
 #endif
 
-void wait_seconds(float seconds)
+void wait_seconds_noop(float seconds)
 {
 
 	uint32_t cycles = (uint32_t)(seconds * clock_frequency / 4);
@@ -108,11 +108,11 @@ int main(void)
 
 	rcc->apb1enr.usart2_enable = 1; // byte access allowed for ahb1
 
-	usart_config_t u2_config = {0};
-	u2_config.baudrate		 = usart_baudrate_38400;
-	u2_config.word_length	 = usart_word_lengths_8bits;
-	u2_config.stop_bit		 = usart_stop_bits_pub_1;
-	// u2_config.stop_bit				 = 1;
+	usart_config_t u2_config		 = {0};
+	u2_config.baudrate				 = usart_baudrate_115200;
+	u2_config.word_length			 = usart_word_lengths_8bits;
+	u2_config.stop_bit				 = usart_stop_bits_pub_1;
+	u2_config.stop_bit				 = 1;
 	u2_config.parity				 = usart_parity_none;
 	u2_config.mode					 = usart_mode_both;
 	u2_config.hardware_control		 = usart_hwc_none;
@@ -244,8 +244,8 @@ int main(void)
 		uint8_t button = !gpio_read(INPUT_LETTER, INPUT_PIN);
 		gpio_write(GPIOA, 5, button);
 		// set_pwm_duty(TIMER4, ch1, brightness);
-		// puts("Hello\r\n");
-		// wait_seconds(1);
+		puts("Hello\r\n");
+		wait_seconds_noop(1);
 
 		// nvic_trigger_irq(TIM5_IRQn);
 
