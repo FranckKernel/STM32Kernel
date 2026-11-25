@@ -8,6 +8,12 @@ enum TIMER_NUMBER
 	TIMER4,
 	TIMER5,
 
+	TIMER1,
+
+	TIMER9,
+	TIMER10,
+	TIMER11
+
 };
 
 enum TIMER_CHANNEL
@@ -18,7 +24,8 @@ enum TIMER_CHANNEL
 	ch4 = 4,
 };
 
-struct TIMMER_CHANNEL_ARRAY {
+struct TIMMER_CHANNEL_ARRAY
+{
 	enum TIMER_CHANNEL channels[4];
-	uint8_t channel_count;
+	uint8_t			   channel_count;
 };

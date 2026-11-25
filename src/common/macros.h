@@ -2,6 +2,8 @@
 #include "static_assert.h"
 #include <stdint.h>
 
+#pragma GCC optimize("no-strict-aliasing")
+
 #define UNQUAL_TYPEOF_DEREF(addr) __typeof_unqual__(*(addr))
 // #define UNQUAL_TYPEOF_DEREF(addr) __typeof__(((void)0, *(addr)))
 

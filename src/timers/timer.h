@@ -55,10 +55,22 @@
 static const uint32_t TIMERS_MMIO_ADDRESS_BASE = 0x40000000;
 static const uint32_t TIMERS_MMIO_NUMBER_DIFF  = 0x400;
 
-static const uint32_t TIMER2_MMIO_BASE = TIMERS_MMIO_ADDRESS_BASE;
-static const uint32_t TIMER3_MMIO_BASE = TIMER2_MMIO_BASE + 1 * 0x0400;
-static const uint32_t TIMER4_MMIO_BASE = TIMER2_MMIO_BASE + 2 * 0x0400;
-static const uint32_t TIMER5_MMIO_BASE = TIMER2_MMIO_BASE + 3 * 0x0400;
+// ABP1
+static const uint32_t TIMER2_MMIO_BASE = TIMERS_MMIO_ADDRESS_BASE;		// 32 bit
+static const uint32_t TIMER3_MMIO_BASE = TIMER2_MMIO_BASE + 1 * 0x0400; // 16 bit
+static const uint32_t TIMER4_MMIO_BASE = TIMER2_MMIO_BASE + 2 * 0x0400; // 16 bit
+static const uint32_t TIMER5_MMIO_BASE = TIMER2_MMIO_BASE + 3 * 0x0400; // 32 bit
+
+// ABP2
+static const uint32_t TIMER1_MMIO_BASE = 0x4001'0000; // 16 bit
+
+// ABP2
+static const uint32_t TIMERS_LATE_MMIO_ADDRESS_BASE = 0x4001'4000;
+static const uint32_t TIMER9_MMIO_BASE				= TIMERS_LATE_MMIO_ADDRESS_BASE;  // 16 bit
+static const uint32_t TIMER10_MMIO_BASE				= TIMER9_MMIO_BASE + 1 * 0x0400;  // 16 bit
+static const uint32_t TIMER11_MMIO_BASE				= TIMER10_MMIO_BASE + 1 * 0x0400; // 16 bit
+
+// The only 32 bit timers are TIMER2 and TIMER 5
 
 // Control Register 1 (CR1) ===========================
 

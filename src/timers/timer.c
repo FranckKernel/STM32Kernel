@@ -1,3 +1,4 @@
+#include "macros.h"
 #include "timer.h"
 volatile timer_registers_t *const timers[] = {
 	(volatile timer_registers_t *)TIMER2_MMIO_BASE,
@@ -5,11 +6,24 @@ volatile timer_registers_t *const timers[] = {
 	(volatile timer_registers_t *)TIMER4_MMIO_BASE,
 	(volatile timer_registers_t *)TIMER5_MMIO_BASE,
 
+	(volatile timer_registers_t *)TIMER1_MMIO_BASE,
+
+	(volatile timer_registers_t *)TIMER9_MMIO_BASE,
+	(volatile timer_registers_t *)TIMER10_MMIO_BASE,
+	(volatile timer_registers_t *)TIMER11_MMIO_BASE,
+
 	// Could put other timers here
 };
 
 void configure_timer32(enum TIMER_NUMBER timer_number, uint16_t prescaler_value, uint32_t arr)
 {
+	// It's normal to do reg.field = 0 RWM, because these are all different field.
+	// But, it should still be a rmw32
+	// And this way of doing it won't enforce it.
+	// So this is brittle.
+	// Need manual rmw using
+	timers[timer_number]->cr1.counter_enable = 0;
+
 	// Timer 2 initial clock = 96 Mhz. Timer 2 must be enabled in rcc
 	timers[timer_number]->psc.prescaler_value = prescaler_value - 1; // Now 1 Mhz
 	timers[timer_number]->arr.arr32			  = arr - 1;			 // Now 10 Khz
@@ -20,9 +34,20 @@ void configure_timer32(enum TIMER_NUMBER timer_number, uint16_t prescaler_value,
 	timers[timer_number]->dier.update_interrupt_enable = 1;
 }
 
+void configure_timer32_no_interrupt(enum TIMER_NUMBER timer_number, uint16_t prescaler_value, uint32_t arr)
+{
+	// Timer 2 initial clock = 96 Mhz. Timer 2 must be enabled in rcc
+	timers[timer_number]->psc.prescaler_value = prescaler_value - 1; // Now 1 Mhz
+	timers[timer_number]->arr.arr32			  = arr - 1;			 // Now 10 Khz
+
+	timers[timer_number]->egr.update_generation		  = 1;
+	timers[timer_number]->sr.update_interrupt_pending = 0;
+}
+
 void start_timer(enum TIMER_NUMBER timer_number)
 {
 
+	timers[timer_number]->cnt.count32		 = 0;
 	timers[timer_number]->cr1.counter_enable = 1;
 }
 
