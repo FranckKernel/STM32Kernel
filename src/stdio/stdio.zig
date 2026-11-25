@@ -278,9 +278,11 @@ pub fn test_io_writter() void {
         },
     };
 
-    writer.print("TESTING IO Writter: 123456  12hex={x}", .{12}) catch {
+    writer.print("TESTING IO Writter: 123456  12hex={x}\n", .{12}) catch {
         return;
     };
+
+    writer.flush() catch {};
 }
 
 // =============================== Usage example
