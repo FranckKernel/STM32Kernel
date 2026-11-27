@@ -22,10 +22,17 @@ fn run_tests(b: *std.Build, gpio_path: []const u8, build_options: *std.Build.Ste
         .root_module = gpio_test_module,
     });
 
+    const macros_tests = b.addTest(.{
+        .root_module = macros_test_module,
+    });
+
     const run_gpio_tests = b.addRunArtifact(gpio_tests);
+    const run_macros_tests = b.addRunArtifact(macros_tests);
 
     const test_step = b.step("test", "Run GPIO unit tests");
+
     test_step.dependOn(&run_gpio_tests.step);
+    test_step.dependOn(&run_macros_tests.step);
 }
 
 inline fn checkAligned(addr: anytype, comptime bytes: usize) void {
