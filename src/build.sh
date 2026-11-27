@@ -160,6 +160,7 @@ $CC "${CFLAGS[@]}" -c "$USART/usart.c" -o "$BUILD_DIR"/usart.o "-I$COMMON" "-I$T
 $CC "${CFLAGS[@]}" -c kernel/main.c -o "$BUILD_DIR"/main.o "-I$GPIO" "-I$STDLIB" "-I$RCC" "-I$COMMON" "-I$NVIC" "-I$TIMERS" "-I$TASKS" "-I$FLASH" "-I$USART" "-I$STDIO" "-I$FPU" "-I$DMA"
 
 # ================ Zig work =================
+zig build test
 zig build "${ZIG_RELEASE_FLAG[@]}" --verbose
 
 LIBRARY_PATHS=(

@@ -63,13 +63,27 @@ export fn zig_main() noreturn {
     // _ = macros.forceWrite32(usart.usart2.data, 0);
     // _ = usart.write_u8(usart.usart2, 0);
 
-    var blueLedState: bool = true;
+    gpio.gpioPortModeSetup(.b, 10, .alternate_function);
+    gpio.gpioOutputTypeSetup(.b, 10, .open_drain); // Must be configured as open_drain, with external resistor pulling it up
+    gpio.gpioAlternateFunctionSetup(.b, 10, .AF4); // I²C_2 SCL
+
+    gpio.gpioPortModeSetup(.b, 11, .alternate_function);
+    gpio.gpioOutputTypeSetup(.b, 11, .open_drain); // Must be configured as open_drain, with external resistor pulling it up
+    gpio.gpioAlternateFunctionSetup(.b, 11, .AF4); // I²C_2 SDA
+
+    // var blueLedState: bool = true;
     while (true) {
         // main loop
         // _ = stdio.write("How are you?");
 
-        gpio.gpioWrite(.a, 5, @fromBackingInt(@intFromBool(blueLedState)));
-        blueLedState = !blueLedState;
-        waitSeconds(1.0 / 2.0);
+        // gpio.gpioWrite(.a, 5, @fromBackingInt(@intFromBool(blueLedState)));
+        // blueLedState = !blueLedState;
+        // waitSeconds(1.0 / 2.0);
+
+        const INPUT_LETTER: gpio.GpioPortLetter = .b;
+        const INPUT_PIN = 12;
+
+        const button = gpio.gpioRead(INPUT_LETTER, INPUT_PIN).opposite();
+        gpio.gpioWrite(.a, 5, button);
     }
 }

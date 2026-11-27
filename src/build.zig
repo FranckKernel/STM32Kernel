@@ -2,6 +2,32 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
+fn run_tests(b: *std.Build, gpio_path: []const u8, build_options: *std.Build.Step.Options) void {
+    const gpio_test_module = b.createModule(.{
+        .root_source_file = b.path(gpio_path),
+        .target = b.graph.host,
+        .optimize = .Debug,
+    });
+
+    const macros_test_module = b.createModule(.{
+        .root_source_file = b.path("common/macros.zig"),
+        .target = b.graph.host,
+        .optimize = .Debug,
+    });
+
+    macros_test_module.addOptions("build_options", build_options);
+    gpio_test_module.addImport("macros", macros_test_module);
+
+    const gpio_tests = b.addTest(.{
+        .root_module = gpio_test_module,
+    });
+
+    const run_gpio_tests = b.addRunArtifact(gpio_tests);
+
+    const test_step = b.step("test", "Run GPIO unit tests");
+    test_step.dependOn(&run_gpio_tests.step);
+}
+
 inline fn checkAligned(addr: anytype, comptime bytes: usize) void {
     // Only Debug (swap the condition to include ReleaseSafe if you want it there)
     if (comptime builtin.mode == .Debug) {
@@ -25,6 +51,12 @@ pub fn build(b: *std.Build) void {
     const optimize = b.standardOptimizeOption(.{
         .preferred_optimize_mode = .ReleaseSafe,
     });
+    // Build options
+
+    const checkVolatility: bool = false;
+
+    const build_options: *std.Build.Step.Options = b.addOptions();
+    build_options.addOption(bool, "checkVolatility", checkVolatility);
 
     // ======================= Specific modules
     const support_array_in_packed_struct: bool = false;
@@ -77,7 +109,6 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
     });
-    //
 
     // ======================= The The full thing
 
@@ -87,6 +118,12 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
         // .omit_frame_pointer = false,
     });
+
+    // ============================= Attaching the build options
+
+    macros_module.addOptions("build_options", build_options);
+
+    // =========================== Starting the build
 
     // might be a cool feature (error tracing)
     // entire_kernel_module.error_tracing = true;
@@ -107,6 +144,8 @@ pub fn build(b: *std.Build) void {
     main_module.addImport("dma", dma_module);
 
     std_options_module.addImport("stdio", stdio_module);
+
+    macros_module.addImport("std_options", std_options_module);
 
     data_structures_modules.addImport("common_variables", common_variables_modules);
 
@@ -166,6 +205,8 @@ pub fn build(b: *std.Build) void {
     // ======================= Test steps for the user
     const check = b.step("check", "Compile for the language server");
     check.dependOn(&kernel_lib.step);
+
+    run_tests(b, gpio_path, build_options);
 
     // Set output directory to match your bash script
     const build_dir_path_str = "../../build64";

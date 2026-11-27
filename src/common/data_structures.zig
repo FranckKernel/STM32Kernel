@@ -1,6 +1,27 @@
 const std = @import("std");
 const builtin = @import("builtin");
 
+pub fn readField(address: *const volatile u32, comptime T: type, idx: u5) T {
+    const width: u5 = @bitSizeOf(@typeInfo(T).@"enum".tag_type);
+    const shift: u5 = idx * width;
+    const mask: u32 = (@as(u32, 1) << width) - 1;
+
+    return @fromBackingInt(@intCast(@as(
+        @typeInfo(T).@"enum".tag_type,
+        @intCast((address.* >> shift) & mask),
+    )));
+}
+
+pub fn writeField(address: *volatile u32, comptime T: type, idx: u5, value: T) void {
+    const width: u5 = @bitSizeOf(@typeInfo(T).@"enum".tag_type);
+    const shift: u5 = idx * width;
+    const mask: u32 = ((@as(u32, 1) << width) - 1) << shift;
+
+    const raw: u32 = @intCast(@backingInt(value));
+
+    address.* = (address.* & ~mask) | ((raw << shift) & mask);
+}
+
 const CommonError = error{
     Full,
     Empty,

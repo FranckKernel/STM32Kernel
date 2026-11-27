@@ -456,7 +456,7 @@ fn usart2_tx_isr() void {
 
 // export for C, pub for well pub
 
-var level: gpio.GpioOutputData = .low;
+var level: gpio.GpioValue = .low;
 export fn Usart2Handler() void {
     // pub fn Usart2Handler() void {
     const status: UsartStatus = read32(&usart2.status);

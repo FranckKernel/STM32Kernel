@@ -1,3 +1,9 @@
+const std = @import("std");
+const macros = @import("macros");
+
+const read32 = macros.read32;
+const write32 = macros.write32;
+
 fn comptimeStringUsize(comptime number: usize) @TypeOf(std.fmt.comptimePrint("{d}", .{number})) {
     return std.fmt.comptimePrint("{d}", .{number});
 }
@@ -51,13 +57,13 @@ pub fn U2_16(comptime T: type) type {
         }
 
         pub fn setPin(self: *volatile Self, comptime pin: usize, mode: T) void {
-            const fields = @typeInfo(Self).@"struct".fields;
+            const fields = @typeInfo(Self).@"struct".field_names;
 
             if (pin >= fields.len) {
                 @compileError("Invalid GPIO pin index");
             }
 
-            @field(self.*, fields[pin].name) = mode;
+            @field(self.*, fields[pin]) = mode;
         }
 
         pub fn setPinRuntime(self: *volatile Self, pin: u4, mode: T) void {
@@ -115,18 +121,18 @@ pub fn U1_16(comptime T: type) type {
 
             // This is my most readable version.
             // Leaving multiple version for pedagogic. To look at later
-            const pin_i_field_name = "pin" ++ comptimeStringUsize(pinNumber);
+            const pin_i_field_name = comptime "pin" ++ comptimeStringUsize(pinNumber);
             return @field(self.*, pin_i_field_name);
         }
 
         pub fn setPin(self: *volatile Self, comptime pin: usize, mode: T) void {
-            const fields = @typeInfo(Self).@"struct".fields;
+            const fields = @typeInfo(Self).@"struct".field_names;
 
             if (pin > 15) {
                 @compileError("Invalid GPIO pin index");
             }
 
-            @field(self.*, fields[pin].name) = mode;
+            @field(self.*, fields[pin]) = mode;
         }
 
         pub fn getPinRuntime(self: *volatile Self, pin: u4) T {
@@ -255,14 +261,69 @@ pub fn U1_16_SetReset(comptime setType: type, comptime resetType: type) type {
     };
 }
 
+//
+
+pub fn U4_8(comptime T: type) type {
+    comptime {
+        if (@bitSizeOf(T) != 4)
+            @compileError("T must be 4 bit wide");
+    }
+
+    return packed struct(u32) {
+        //
+        pin0: T,
+        pin1: T,
+        pin2: T,
+        pin3: T,
+        pin4: T,
+        pin5: T,
+        pin6: T,
+        pin7: T,
+
+        const Self = @This();
+
+        pub fn getPin(self: *const volatile Self, comptime pin: usize) T {
+            const fields = @typeInfo(Self).@"struct".field_names;
+
+            if (pin >= fields.len) {
+                @compileError("Invalid GPIO pin index");
+            }
+
+            return @field(self.*, fields[pin]);
+        }
+
+        pub fn getPinRuntime(self: *volatile Self, pin: u3) T {
+            const value: u32 = @bitCast(self.*);
+            return @fromBackingInt(@intCast((value >> (@as(u5, pin) * 4)) & 0b1111));
+        }
+
+        pub fn setPin(self: *volatile Self, comptime pin: usize, mode: T) void {
+            const fields = @typeInfo(Self).@"struct".field_names;
+
+            if (pin >= fields.len) {
+                @compileError("Invalid GPIO pin index");
+            }
+
+            @field(self.*, fields[pin]) = mode;
+        }
+
+        pub fn setPinRuntime(self: *volatile Self, pin: u3, mode: T) void {
+            var value: u32 = @bitCast(self.*);
+
+            const shift: u5 = @as(u5, pin) * 4;
+            const mask: u32 = @as(u32, 0b1111) << shift;
+
+            value = (value & ~mask) |
+                (@as(u32, @backingInt(mode)) << shift);
+
+            self.* = @bitCast(value);
+        }
+    };
+}
+
 // ============================================================================
 // GPIO MMIO
 // ============================================================================
-const std = @import("std");
-const macros = @import("macros");
-
-const read32 = macros.read32;
-const write32 = macros.write32;
 
 const GPIO_MMIO_ADDRESS_BASE: u32 = 0x4002_0000;
 const GPIO_MMIO_LETTER_DIFF: u32 = 0x400;
@@ -345,12 +406,16 @@ comptime {
 // GPIO PORT INPUT DATA
 // ============================================================================
 
-pub const GpioInputData = enum(u1) {
+pub const GpioValue = enum(u1) {
     low = 0b0,
     high = 0b1,
+
+    pub fn opposite(self: @This()) @This() {
+        return if (self == .low) .high else .low;
+    }
 };
 
-const GpioPortInputDataRegister = U1_16(GpioInputData);
+const GpioPortInputDataRegister = U1_16(GpioValue);
 comptime {
     if (@sizeOf(GpioPortInputDataRegister) != 4)
         @compileError("GpioPortInputDataRegister must be 4 bytes");
@@ -360,12 +425,7 @@ comptime {
 // GPIO PORT OUTPUT DATA
 // ============================================================================
 
-pub const GpioOutputData = enum(u1) {
-    low = 0b0,
-    high = 0b1,
-};
-
-const GpioPortOutputDataRegister = U1_16(GpioOutputData);
+const GpioPortOutputDataRegister = U1_16(GpioValue);
 comptime {
     if (@sizeOf(GpioPortOutputDataRegister) != 4)
         @compileError("GpioPortOutputDataRegister must be 4 bytes");
@@ -392,6 +452,126 @@ comptime {
 }
 
 // ============================================================================
+// GPIO Alternate Function
+// ============================================================================
+
+const GpioAlternateFunction = enum(u4) {
+    AF0 = 0b0000,
+    AF1 = 0b0001,
+    AF2 = 0b0010,
+    AF3 = 0b0011,
+    AF4 = 0b0100,
+    AF5 = 0b0101,
+    AF6 = 0b0110,
+    AF7 = 0b0111,
+    AF8 = 0b1000,
+    AF9 = 0b1001,
+    AF10 = 0b1010,
+    AF11 = 0b1011,
+    AF12 = 0b1100,
+    AF13 = 0b1101,
+    AF14 = 0b1110,
+    AF15 = 0b1111,
+};
+
+const GpioAlternateFunctionLow = packed struct(u32) {
+    l0: GpioAlternateFunction,
+    l1: GpioAlternateFunction,
+    l2: GpioAlternateFunction,
+    l3: GpioAlternateFunction,
+    l4: GpioAlternateFunction,
+    l5: GpioAlternateFunction,
+    l6: GpioAlternateFunction,
+    l7: GpioAlternateFunction,
+
+    const Self = @This();
+    pub fn getPinRuntime(self: *const volatile Self, pin: usize) GpioAlternateFunction {
+        return macros.readField(self, @intCast(pin));
+    }
+
+    pub fn setPinRuntime(self: *volatile Self, pin: usize, alternate_function: GpioAlternateFunction) void {
+        macros.writeField(self, @intCast(pin), alternate_function);
+    }
+};
+
+const GpioAlternateFunctionHigh = packed struct(u32) {
+    h8: GpioAlternateFunction,
+    h9: GpioAlternateFunction,
+    h10: GpioAlternateFunction,
+    h11: GpioAlternateFunction,
+    h12: GpioAlternateFunction,
+    h13: GpioAlternateFunction,
+    h14: GpioAlternateFunction,
+    h15: GpioAlternateFunction,
+};
+
+test "GpioAlternateFunctionLow - write individual pins" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0x00000000));
+    const ptr: *volatile GpioAlternateFunctionLow = &register;
+
+    ptr.setPinRuntime(0, .AF1); // 1, 0x1
+    ptr.setPinRuntime(3, .AF5); // 0x5
+    ptr.setPinRuntime(7, .AF15); // 0xf
+
+    try std.testing.expectEqual(@as(u32, 0xF000_5001), @as(u32, @bitCast(register)));
+}
+
+test "GpioAlternateFunctionLow - writing a pin preserves neighbours" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0x12345678));
+    const ptr: *volatile GpioAlternateFunctionLow = &register;
+
+    ptr.setPinRuntime(2, .AF0);
+
+    try std.testing.expectEqual(@as(u32, 0x12345078), @as(u32, @bitCast(register)));
+}
+
+test "GpioAlternateFunctionLow - overwrite existing values" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0xFFFFFFFF));
+    const ptr: *volatile GpioAlternateFunctionLow = &register;
+
+    ptr.setPinRuntime(4, .AF3);
+
+    try std.testing.expectEqual(@as(u32, 0xFFF3FFFF), @as(u32, @bitCast(register)));
+    try std.testing.expectEqual(GpioAlternateFunction.AF3, ptr.getPinRuntime(4));
+}
+
+test "GpioAlternateFunctionLow - read individual pins" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0xF0005001));
+    const ptr: *const volatile GpioAlternateFunctionLow = &register;
+
+    try std.testing.expectEqual(GpioAlternateFunction.AF1, ptr.getPinRuntime(0));
+    try std.testing.expectEqual(GpioAlternateFunction.AF5, ptr.getPinRuntime(3));
+    try std.testing.expectEqual(GpioAlternateFunction.AF15, ptr.getPinRuntime(7));
+}
+
+test "GpioAlternateFunctionLow - read all pins" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0x76543210));
+    const ptr: *const volatile GpioAlternateFunctionLow = &register;
+
+    const expected = [_]GpioAlternateFunction{
+        .AF0, .AF1, .AF2, .AF3,
+        .AF4, .AF5, .AF6, .AF7,
+    };
+
+    for (expected, 0..) |value, pin| {
+        try std.testing.expectEqual(value, ptr.getPinRuntime(pin));
+    }
+}
+
+test "GpioAlternateFunctionLow - read after write" {
+    var register: GpioAlternateFunctionLow = @bitCast(@as(u32, 0x12345678));
+    const ptr: *volatile GpioAlternateFunctionLow = &register;
+
+    ptr.setPinRuntime(2, .AF15);
+    ptr.setPinRuntime(5, .AF0);
+
+    try std.testing.expectEqual(GpioAlternateFunction.AF15, ptr.getPinRuntime(2));
+    try std.testing.expectEqual(GpioAlternateFunction.AF0, ptr.getPinRuntime(5));
+}
+
+const GpioAlternateFunctionRegister = U4_8(GpioAlternateFunction);
+
+// ============================================================================
 // GPIO REGISTER BLOCK
 // ============================================================================
 
@@ -403,11 +583,14 @@ const GpioXRegister = extern struct {
     input_data: GpioPortInputDataRegister, // 0x10
     output_data: GpioPortOutputDataRegister, // 0x14
     bit_set_reset: GpioPortBitSetResetRegister, // 0x18
+
+    lckr: u32, // 0x1C
+    alternate_functions: [2]GpioAlternateFunctionRegister, // 0x20, 0x24
 };
 
 comptime {
-    if (@sizeOf(GpioXRegister) != 0x1C)
-        @compileError("GpioXRegister must be 0x1C bytes");
+    if (@sizeOf(GpioXRegister) != 0x28)
+        @compileError("GpioXRegister must be 0x28 bytes");
 }
 
 // ============================================================================
@@ -422,6 +605,7 @@ pub const GpioPortLetter = enum(u8) {
     e = 4,
     f = 5,
     g = 6,
+    h = 7,
 };
 
 // ============================================================================
@@ -479,45 +663,62 @@ const gpio: [7]*volatile GpioXRegister = .{
 // ============================================================================
 // PUBLIC GPIO API
 // ============================================================================
-pub fn gpioPortModeSetup(port: GpioPortLetter, pin: u8, mode: GpioPortMode) void {
+pub fn gpioPortModeSetup(port: GpioPortLetter, comptime pin: u8, mode: GpioPortMode) void {
     gpio[@backingInt(port)].mode.setPin(pin, mode);
 }
 
-pub fn gpioOutputTypeSetup(port: GpioPortLetter, pin: u8, output_type: GpioPortOutputType) void {
+pub fn gpioOutputTypeSetup(port: GpioPortLetter, comptime pin: u8, output_type: GpioPortOutputType) void {
     gpio[@backingInt(port)].output_type.setPin(pin, output_type);
 }
 
-pub fn gpioPullModeSetup(port: GpioPortLetter, pin: u8, pull_mode: GpioPortPullMode) void {
+pub fn gpioPullModeSetup(port: GpioPortLetter, comptime pin: u8, pull_mode: GpioPortPullMode) void {
     gpio[@backingInt(port)].pull_mode.setPin(pin, pull_mode);
 }
 
-pub fn gpioOutputSpeedSetup(port: GpioPortLetter, pin: u8, output_speed: GpioPortOutputSpeed) void {
+pub fn gpioOutputSpeedSetup(port: GpioPortLetter, comptime pin: u8, output_speed: GpioPortOutputSpeed) void {
     gpio[@backingInt(port)].output_speed.setPin(pin, output_speed);
 }
 
-pub fn gpioWrite(port: GpioPortLetter, comptime pin: u8, level: GpioOutputData) void {
+pub fn gpioWrite(port: GpioPortLetter, comptime pin: u8, level: GpioValue) void {
     switch (level) {
         .high => gpio[@backingInt(port)].bit_set_reset.setPin(pin, .set),
         .low => gpio[@backingInt(port)].bit_set_reset.resetPin(pin, .reset),
     }
 }
 
-pub fn gpioWriteRuntime(port: GpioPortLetter, pin: u8, level: GpioOutputData) void {
+pub fn gpioWriteRuntime(port: GpioPortLetter, pin: u8, level: GpioValue) void {
     switch (level) {
         .high => gpio[@backingInt(port)].bit_set_reset.setPinRuntime(pin, .set),
         .low => gpio[@backingInt(port)].bit_set_reset.resetPinRuntime(pin, .reset),
     }
 }
 
-pub fn gpioRead(port: GpioPortLetter, pin: u8) GpioInputData {
+pub fn gpioRead(port: GpioPortLetter, comptime pin: u8) GpioValue {
     return gpio[@backingInt(port)].input_data.getPin(pin);
+}
+
+pub fn gpioAlternateFunctionSetup(port: GpioPortLetter, comptime pin: u8, alternate_function: GpioAlternateFunction) void {
+    //
+    comptime if (pin > 16) {
+        @compileError("Pin must not be > 16!\n");
+    };
+
+    if (port == .f or port == .g) {
+        // Error. These don't exist on my machine
+        return;
+    }
+
+    const high_not_low: u1 = @intFromBool(pin >= 8);
+    const pinIdx = pin % 8;
+
+    gpio[@backingInt(port)].alternate_functions[high_not_low].setPin(pinIdx, alternate_function);
 }
 
 // ============================================================================
 // LD2
 // ============================================================================
 
-pub fn setLD2(level: GpioOutputData) void {
+pub fn setLD2(level: GpioValue) void {
     // change the state of the second LED
     gpioWrite(.a, 5, level);
 }
