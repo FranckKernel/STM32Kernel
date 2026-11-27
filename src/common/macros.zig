@@ -311,6 +311,7 @@ pub fn writeFieldBetter(address: anytype, comptime field_name: []const u8, idx: 
         ));
     }
 
+    // It is a packed struct with a backing integer. const x = packed struct(u32)
     const Backing = register_info.@"struct".backing_integer orelse
         @compileError(std.fmt.comptimePrint(
             "Packed register '{s}' has no backing integer",
@@ -321,17 +322,19 @@ pub fn writeFieldBetter(address: anytype, comptime field_name: []const u8, idx: 
     const width: usize = @bitSizeOf(T);
     const shift: usize = @as(usize, idx) * width + startBitOffset;
 
+    // 32 in packed struct(u32)
     const backing_width = @bitSizeOf(Backing);
     if (startBitOffset + len * width > backing_width) {
         @compileError("Fake array exceeds the register's backing integer");
     }
 
+    // u5 in packed struct(u32)
     const ShiftType = std.math.Log2Int(Backing);
     const shift_amount: ShiftType = @intCast(shift);
     const width_amount: ShiftType = @intCast(width);
 
-    const mask: Backing =
-        ((@as(Backing, 1) << width_amount) - 1) << shift_amount;
+    // in this case, if width = 4 (array of u4): 0b1111 << shift_amount
+    const mask: Backing = ((@as(Backing, 1) << width_amount) - 1) << shift_amount;
 
     const raw: Backing = @backingInt(value);
 
