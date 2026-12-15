@@ -44,6 +44,7 @@ DEBUG_OR_RELEASE="${1:-release}"
 RENODE_OR_REAL_MACHINE="${2:-real}"
 
 ZIG_RELEASE_FLAG=()
+ZIG_DEBUG_OPTIMIZE=()
 ############ Pick one of the 3:##################
 ZIG_RELEASE_MODE="fast"
 # ZIG_RELEASE_MODE="safe"
@@ -90,10 +91,10 @@ CFLAGS=(
 	"-fno-builtin"
 	"-g"
 	"-std=c23"
-	"-O3"
+	"-O0"
 	"-ffunction-sections"
 	"-fdata-sections"
-	"-flto"
+	# "-flto"
 
 	"-Wall"
 	"-Wextra"
@@ -227,7 +228,7 @@ if [[ "$RENODE_OR_REAL_MACHINE" == "real" ]]; then
 	else
 		# {
 		# 	sleep 1
-		# 	st-flash reset
+		st-flash reset
 		# } &
 		# picocom --baud 38400 --databits 8 --parity n --stopbits 1 --imap lfcrlf /dev/ttyACM0
 		echo ""

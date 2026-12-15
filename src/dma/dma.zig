@@ -481,6 +481,15 @@ pub fn configure_and_start(comptime controller: Controller, comptime stream: Str
     streamPtr.cr.enable = false;
     while (streamPtr.cr.enable) {}
 
+    // Clear stale flags before configuring the next transfer.
+    clearFlags(controller, stream, .{
+        .clear_fifo_error_interrupt_flag = true,
+        .clear_direct_mode_error_interrupt_flag = true,
+        .clear_transfer_error_interrupt_flag = true,
+        .clear_half_transfer_interrupt_flag = true,
+        .clear_transfer_complete_interrupt_flag = true,
+    });
+
     streamPtr.m0ar = .{ .memory_address = @intFromPtr(config.memory_address_0) };
     streamPtr.m1ar = .{
         .memory_address = if (config.memory_address_1) |ptr|
@@ -492,7 +501,7 @@ pub fn configure_and_start(comptime controller: Controller, comptime stream: Str
     streamPtr.ndtr = .{ .number_of_data_items_to_transfer = config.count };
 
     const localConfigRegister: SxCR = .{
-        .enable = true,
+        .enable = false,
         .transfer_complete_interrupt_enable = true,
 
         .data_transfer_direction = config.data_transfer_direction,
@@ -508,7 +517,7 @@ pub fn configure_and_start(comptime controller: Controller, comptime stream: Str
     };
     streamPtr.cr = localConfigRegister;
 
-    // Now the other stuff.
+    streamPtr.cr.enable = true;
 }
 
 /// Once configured, enable it

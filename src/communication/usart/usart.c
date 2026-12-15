@@ -9,6 +9,8 @@ volatile usart_t *const usart2 = (volatile usart_t *const)USART2_BASE;
 volatile usart_t *const usart1 = (volatile usart_t *const)USART1_BASE;
 volatile usart_t *const usart6 = (volatile usart_t *const)USART6_BASE;
 
+bool usart_enabled = false;
+
 void config_usart(volatile usart_t *const usart, const usart_config_t *const config)
 {
 
@@ -19,6 +21,7 @@ void config_usart(volatile usart_t *const usart, const usart_config_t *const con
 	// config.mode;
 	// config.hardware_control;
 	// config.oversampling;
+	usart_enabled = true;
 
 	// Figure out the divider. 32 bit, 23 bit mantissa, 24 bit of integer precision.
 	// 2^24 = 16 million. Slower then PLL reachable clock speed
@@ -90,6 +93,7 @@ void config_usart(volatile usart_t *const usart, const usart_config_t *const con
 		cr1_temp.reciever_enable	   = 1;
 		cr1_temp.rxne_interrupt_enable = 1;
 
+		cr3_temp.dma_enable_reciever = 1;
 		break;
 	}
 	case (usart_mode_transmitter):
@@ -100,6 +104,8 @@ void config_usart(volatile usart_t *const usart, const usart_config_t *const con
 
 		// No need for interrupt when transmission complete
 		// cr1_temp.tcie_interrupt_enable = 1;
+
+		cr3_temp.dma_enable_transmitter = 1;
 		break;
 	}
 	case (usart_mode_both):
@@ -107,6 +113,9 @@ void config_usart(volatile usart_t *const usart, const usart_config_t *const con
 		cr1_temp.transmitter_enable	   = 1;
 		cr1_temp.reciever_enable	   = 1;
 		cr1_temp.rxne_interrupt_enable = 1;
+
+		cr3_temp.dma_enable_reciever	= 1;
+		cr3_temp.dma_enable_transmitter = 1;
 
 		break;
 	}
@@ -145,6 +154,11 @@ bool usart_write_u8(volatile usart_t *const usart, uint8_t value)
 
 int usart_write_n(volatile usart_t *const usart, const char *str, int len)
 {
+
+	if (!usart_enabled)
+	{
+		return 0;
+	}
 
 	uint32_t system_tick = get_system_tick();
 	for (int i = 0; i < len; i++)

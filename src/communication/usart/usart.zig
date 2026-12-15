@@ -316,6 +316,8 @@ pub fn config_usart(usart: *volatile Usart, config: UsartConfig) void {
         UsartMode.reciever => {
             cr1_temp.reciever_enable = true;
             cr1_temp.rxne_interrupt_enable = true;
+
+            cr3_temp.dma_enable_reciever = true;
         },
         UsartMode.transmitter => {
             cr1_temp.transmitter_enable = true;
@@ -324,11 +326,15 @@ pub fn config_usart(usart: *volatile Usart, config: UsartConfig) void {
 
             // No need for interrupt when transmission complete
             // cr1_temp.tcie_interrupt_enable= true;
+            cr3_temp.dma_enable_transmitter = true;
         },
         UsartMode.both => {
             cr1_temp.transmitter_enable = true;
             cr1_temp.reciever_enable = true;
             cr1_temp.rxne_interrupt_enable = true;
+
+            cr3_temp.dma_enable_reciever = true;
+            cr3_temp.dma_enable_transmitter = true;
         },
     }
     usart.cr1 = cr1_temp;
@@ -363,7 +369,7 @@ pub fn write_u8(usart: *volatile Usart, value: u8) bool {
 
     const data_write: UsartData = .{ .data = value };
 
-    macros.write32(&usart.data, data_write);
+    usart2.data = data_write;
     return false;
 }
 
@@ -596,51 +602,64 @@ fn usart2_write_dma_short(str: []const u8) usize {
         startUsart2DMATransfer(&msgWritting.msg, @intCast(str.len));
     }
 
-    return 0;
+    return str.len;
+}
+
+pub fn usartDMAHandler() void {
+    return DMA1_S6_Handler();
 }
 
 export fn DMA1_S6_Handler() void {
     const flags: dma.StreamFlags = dma.getFlags(.dma1, .s6);
 
-    if (flags.transfer_complete_interrupt_flag) {
-        // Transfer complete, actually do something with this.
+    // Acknowledge all flags from this interrupt.
+    dma.clearFlags(.dma1, .s6, dma.toClearFlags(flags));
 
-        // For a write command using dma.
-        // do some buffer cleaning.
-        // The head and tail, modify it...
-
-        // Don't need to disable it. Once it's complete, the enable flag will be cleared
-        // disable(.dma1, .s5);
-
-        // For a message queue, it would put it here.
-        // There's a queue.
-        // if the queue is not empty, the writter enqueue his request.
-        // If it is empty, it config and enables it.
-        // Now here, the request has finished.
-        // If the queue is not empty, dequeue it. Configure it and then enable it.
-
-        // The dma transfer complete will tell you when usart recieved the final byte in DR.
-        // But usart will take some time to write it.
-        // It can send an interrupt when the last bit of that byte (including parity [optional] and stop bits are written)
-
-        // ============
-        // If using ring buffer, we must
-
-        // Check if queue is empty
-        const queue_empty = usart2_DMA_RingQueue.isEmpty();
-        if (queue_empty) {
-            usart2_dma_busy = false;
-            return;
-        }
-        const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
-            // This
-            @panic("In DMA1_S6_Handler (Usart2 DMA)... Race condition happened! Queue should not be empty at this point ");
-        };
-
-        msgWritting = msg;
-        startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
+    if (flags.transfer_error_interrupt_flag or
+        flags.direct_mode_error_interrupt_flag or
+        flags.fifo_error_interrupt_flag)
+    {
+        // Handle DMA error.
+        usart2_dma_busy = false;
+        return;
     }
 
-    // This works because it has the same structure
-    dma.clearFlags(.dma1, .s6, dma.toClearFlags(flags));
+    if (!flags.transfer_complete_interrupt_flag) return;
+
+    if (usart2_DMA_RingQueue.isEmpty()) {
+        usart2_dma_busy = false;
+        return;
+    }
+
+    const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
+        @panic("DMA queue race condition");
+    };
+
+    msgWritting = msg;
+    startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
 }
+
+// Transfer complete, actually do something with this.
+
+// For a write command using dma.
+// do some buffer cleaning.
+// The head and tail, modify it...
+
+// Don't need to disable it. Once it's complete, the enable flag will be cleared
+// disable(.dma1, .s5);
+
+// For a message queue, it would put it here.
+// There's a queue.
+// if the queue is not empty, the writter enqueue his request.
+// If it is empty, it config and enables it.
+// Now here, the request has finished.
+// If the queue is not empty, dequeue it. Configure it and then enable it.
+
+// The dma transfer complete will tell you when usart recieved the final byte in DR.
+// But usart will take some time to write it.
+// It can send an interrupt when the last bit of that byte (including parity [optional] and stop bits are written)
+
+// ============
+// If using ring buffer, we must
+
+// Check if queue is empty

@@ -11,6 +11,7 @@ pub inline fn activateModuleStdio() void {
 // ===============
 
 const WriteError = error{
+    Nothing,
     NotAll,
     CantFormat,
     NotAllAndCantFormat,
@@ -29,6 +30,10 @@ fn write(
 ) WriteError!usize {
     const bytes_written: usize = hardware_writer(bytes);
     // const bytes_written: i32 = usart2_write(bytes.ptr, bytes.len);
+
+    if (bytes_written == 0) {
+        return WriteError.Nothing;
+    }
 
     if (bytes_written != bytes.len) {
         return WriteError.NotAll;
@@ -132,13 +137,14 @@ pub noinline fn vprintd(comptime fmt: []const u8, args: anytype) void {
 
 // ====================== Stdio writter.
 
-const stdio_writter = writeb;
+const DrainFn = *const fn (*std.Io.Writer, []const []const u8, usize) std.Io.Writer.Error!usize;
 
 fn uartDrain(
     w: *std.Io.Writer,
     data: []const []const u8, // An array of strings.
     splat: usize, // Splat is an optimisation thing.
 ) std.Io.Writer.Error!usize {
+    const stdio_writter = write_dma;
 
     // TODO:
     // Handle empty data.
@@ -153,6 +159,9 @@ fn uartDrain(
     };
     written += internal_buffer_len;
     w.end = 0;
+
+    // 2. Handle empty data.
+    if (data.len == 0) return 0;
 
     for (data[0 .. data.len - 1]) |slice| {
         // A good idea would be to check the slice length.
@@ -268,21 +277,72 @@ fn uartDrain(
 }
 
 var io_buffer: [print_message_capacity]u8 = undefined;
-pub fn test_io_writter() void {
 
-    // STDIO Writter:
-    var writer: std.Io.Writer = .{
-        .buffer = &io_buffer,
-        .vtable = &.{
-            .drain = uartDrain,
-        },
+pub var writer_dma: std.Io.Writer = .{
+    .buffer = &io_buffer,
+    .vtable = &.{
+        .drain = uartDrain,
+    },
+};
+
+pub fn test_io_writer() void {
+    var writer = writer_dma;
+    writer.print(
+        \\=== Zig Writer Test ===
+        \\Decimal: {d}
+        \\Hex:     0x{x}
+        \\Binary:  {b}
+        \\Padded:  {d:0>8}
+        \\String:  {s}
+        \\Char:    {c}
+        \\Float:   {d:.2}
+        \\Repeated: {s}
+        \\=======================
+        \\
+    , .{
+        123456,
+        0xDEADBEEF,
+        0b101101,
+        42,
+        "Hello STM32",
+        'Z',
+        3.14159,
+        "UART",
+    }) catch return;
+
+    writer.print("First print: decimal={d}, hex={x}\n", .{
+        123456,
+        0xDEADBEEF,
+    }) catch return;
+
+    writer.print("Second print: string={s}, char={c}, binary={b}\n", .{
+        "Hello STM32",
+        'Z',
+        0b101101,
+    }) catch {
+        waitSeconds(1);
+        _ = writep("Failed to finish!") catch return;
     };
 
-    writer.print("TESTING IO Writter: 123456  12hex={x}\n", .{12}) catch {
-        return;
-    };
+    writer.print("\n===== End of Writter test======\n", .{}) catch return;
+    writer.print("===========\n", .{}) catch return;
 
     writer.flush() catch {};
+}
+
+pub extern fn get_time_s() f32;
+pub extern fn get_time_ms() f32;
+
+pub fn waitSeconds(waitTimeSeconds: f32) void {
+    const startTime: f32 = get_time_s();
+
+    while (true) {
+        const nowTime: f32 = get_time_s();
+        const deltaTime = nowTime - startTime;
+        if (deltaTime > waitTimeSeconds) {
+            return;
+        }
+    }
 }
 
 // =============================== Usage example

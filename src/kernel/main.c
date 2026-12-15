@@ -118,7 +118,7 @@ int main(void)
 	u2_config.hardware_control		 = usart_hwc_none;
 	u2_config.oversampling_not_over8 = usart_oversampling_16;
 
-	config_usart(usart2, &u2_config);
+	// config_usart(usart2, &u2_config);
 	configure_rcc_timers();
 	switch_to_pll(clock_frequency / 1'000'000);
 	enable_timers_rcc();
@@ -218,6 +218,8 @@ int main(void)
 	puts("5\n");
 	start_timer(TIMER5);
 	puts("Timer 5 started\n");
+
+	nvic_enable_irq(DMA1_Stream6_IRQn);
 
 	// This basically start the scheduler
 

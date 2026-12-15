@@ -64,7 +64,7 @@ vector_table:
     .word Default_Handler    /* 14 DMA1 Stream 3 */
     .word Default_Handler    /* 15 DMA1 Stream 4 */
     .word Default_Handler    /* 16 DMA1 Stream 5 */
-    .word Default_Handler    /* 17 DMA1 Stream 6 */
+    .word DMA1_S6_Handler    /* 17 DMA1 Stream 6 */
 
     .word Default_Handler    /* 18 ADC */
 
