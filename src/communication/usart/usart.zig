@@ -517,7 +517,7 @@ const print_message_capacity = common_variables.print_message_capacity;
 
 const UsartMessage = struct {
     //
-    msg: [print_message_capacity]u8 = undefined,
+    msg: [print_message_capacity]u8 = @splat(0),
     len: u16 = 0,
 };
 
@@ -585,7 +585,8 @@ pub fn usart2_write_dma(str: []const u8) usize {
 fn usart2_write_dma_short(str: []const u8) usize {
     //
     if (str.len > print_message_capacity) {
-        return 0;
+        @panic("Wrong usage of this function!");
+        // return 0;
     }
 
     // @memcpy(write_buffer[0..str.len], str[0..str.len]);
@@ -666,6 +667,10 @@ export fn DMA1_S6_Handler() void {
 
 pub fn usart2DMAWaitEmpty() void {
     while (!usart2_DMA_RingQueue.isEmpty()) {}
+}
+
+pub fn usart2DMAReady() void {
+    while (usart2_dma_is_busy()) {}
 }
 
 pub fn usart2DMAWaitNotFull() void {

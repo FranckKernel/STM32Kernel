@@ -56,7 +56,7 @@ pub fn build(b: *std.Build) void {
     });
 
     const optimize = b.standardOptimizeOption(.{
-        .preferred_optimize_mode = .debug,
+        .preferred_optimize_mode = .Debug,
     });
     // Build options
 
@@ -125,7 +125,8 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("kernel/usermain.zig"), // Source file
         .target = target,
         .optimize = optimize,
-        // .omit_frame_pointer = false,
+        .omit_frame_pointer = false,
+        .strip = false,
     });
 
     // ============================= Attaching the build options
@@ -183,6 +184,7 @@ pub fn build(b: *std.Build) void {
     kernel_lib.root_module.link_libcpp = false;
     // kernel_lib.root_module.sanitize_c = .off; //
 
+    // kernel_lib.root_module.unwind_tables = .sync;
     kernel_lib.root_module.unwind_tables = .none;
     // kernel_lib.omit_frame_pointer = false; // on the module (the commented line in your build.zig)
     // kernel_lib.link_eh_frame_hdr = false;

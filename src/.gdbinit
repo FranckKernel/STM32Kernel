@@ -69,12 +69,12 @@ define reg_check
     p/x *(unsigned int*)0x4000081E
 end
 
-rkarm 
+# rkarm 
 
 file ./build/kernel.elf
 
-b _reset
+# b _reset
 b main 
 
 # reset 
-activate_dashboard
+# activate_dashboard

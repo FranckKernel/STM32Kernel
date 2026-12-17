@@ -41,15 +41,14 @@ void ClockTimerHandler(void)
 {
 	// don't need it, no irq for timer2
 
-	if (!timers[TIMER5]->sr.update_interrupt_pending)
+	if (!timers[clock_timer]->sr.update_interrupt_pending)
 	{
 		return;
 	}
-	timers[TIMER5]->sr.update_interrupt_pending = 0; // clear first
+	timers[clock_timer]->sr.update_interrupt_pending = 0; // clear first
 
 	clock_long_tick++;
 }
-
 void Timer2Handler(void) __attribute__((alias("ClockTimerHandler")));
 
 static const float long_timer_duration = (float)((double)clock_frequency / (double)0xFFFF'FFFF);

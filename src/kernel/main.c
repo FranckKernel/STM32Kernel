@@ -91,6 +91,7 @@ int main(void)
 
 	char array[50];
 	int	 b[] = {1, 2, 3, 4, 5, 6};
+
 	memcpy(array, b, 4);
 
 #	ifdef CALL_PRINT_MALOC
@@ -214,9 +215,9 @@ int main(void)
 	puts("2");
 	start_timer(clock_timer);
 	puts("3");
-	start_timer(misc_timer);
+	// start_timer(misc_timer);
 	puts("5\n");
-	start_timer(scheduler_timer);
+	// start_timer(scheduler_timer);
 	puts("Timer 5 started\n");
 
 	nvic_enable_irq(DMA1_Stream6_IRQn);
