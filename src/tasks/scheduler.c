@@ -65,61 +65,6 @@ void Timer5Handler(void) __attribute__((alias("SchedulerTimerHandler")));
 
 uint32_t get_system_tick()
 {
+	// A temporary thing
 	return scheduler_tick;
-}
-
-// 4 is used for pwm right now
-
-void MiscTimerHandler(void)
-{
-	// I should probably use Tim3 for encoder
-
-	if (!timers[misc_timer]->sr.update_interrupt_pending)
-	{
-		return;
-	}
-	timers[misc_timer]->sr.update_interrupt_pending = 0; // clear first
-
-	static int16_t			dir		   = 1;
-	static volatile int16_t brightness = 0;
-	if (brightness == 0)
-		dir = 1; // at bottom, go up
-	if (brightness == pwm_duty_steps)
-		dir = -1; // at top, go down
-
-	brightness += dir;
-	set_pwm_duty(pwm_timer, ch1, brightness);
-}
-
-void Timer3Handler(void) __attribute__((alias("MiscTimerHandler")));
-
-// ================= The clock stuff
-uint32_t clock_long_tick = 0;
-// The return value is u32, but it is u16 for certain timers.
-uint32_t get_timer_count(enum TIMER_NUMBER timer_number)
-{
-	return timers[timer_number]->cnt.count32;
-}
-
-void ClockTimerHandler(void)
-{
-	// don't need it, no irq for timer2
-
-	if (!timers[TIMER5]->sr.update_interrupt_pending)
-	{
-		return;
-	}
-	timers[TIMER5]->sr.update_interrupt_pending = 0; // clear first
-
-	clock_long_tick++;
-}
-
-void Timer2Handler(void) __attribute__((alias("ClockTimerHandler")));
-
-float get_time_s()
-{
-}
-
-float get_time_ms()
-{
 }
