@@ -29,3 +29,14 @@ struct TIMMER_CHANNEL_ARRAY
 	enum TIMER_CHANNEL channels[4];
 	uint8_t			   channel_count;
 };
+
+struct full_timer
+{
+	uint32_t short_timer;
+	uint32_t long_timer;
+};
+
+static const enum TIMER_NUMBER clock_timer	   = TIMER2;
+static const enum TIMER_NUMBER scheduler_timer = TIMER5;
+static const enum TIMER_NUMBER misc_timer	   = TIMER3;
+static const enum TIMER_NUMBER pwm_timer	   = TIMER4; // Unchangeable !

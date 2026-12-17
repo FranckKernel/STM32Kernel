@@ -24,8 +24,11 @@ extern fn wait_seconds_noop(seconds: f32) void;
 export fn zig_main() noreturn {
     // setup
 
-    const usart2_config: usart.UsartConfig = .{ .baudrate = .baudrate_115200 };
-    usart.config_usart(usart.usart2, usart2_config);
+    const zigUsartConfig = false;
+    if (zigUsartConfig) {
+        const usart2_config: usart.UsartConfig = .{ .baudrate = .baudrate_115200 };
+        usart.config_usart(usart.usart2, usart2_config);
+    }
 
     vprint("\n\n===Welcome to zig ====\n\n", .{});
 
@@ -52,19 +55,22 @@ export fn zig_main() noreturn {
         \\
     , .{ 123456, 0xDEADBEEF, 0b101101, 42, "Hello STM32", 'Z', 3.14159, "UART" });
 
-    waitSeconds(1);
     // stdio.vprintp("\n\n\n", .{});
     // waitSeconds(1);
-    stdio.writer_dma.print("Quick call: {c}\n", .{'z'}) catch {};
-    stdio.test_io_writer();
+    stdio.dma_writer.print("Quick call: {c}\n", .{'z'}) catch {};
+    // stdio.test_io_writer();
 
     // stdio.vprintp("\n\n\n", .{});
+
+    waitSeconds(5);
 
     // comptime for (0..8) |i| {
     //     // @compileLog("Index:", i);
     // };
-    inline for (0..8) |i| {
-        _ = stdio.printd("The letter is .{}\n", .{i}) catch {};
+    for (0..8) |i| {
+        _ = stdio.printd("The letter is .{}\n", .{i}) catch {
+            _ = stdio.writep("failed\n") catch {};
+        };
     }
 
     if (true) {
@@ -82,7 +88,7 @@ export fn zig_main() noreturn {
     gpio.gpioAlternateFunctionSetup(.b, 11, .AF4); // I²C_2 SDA
 
     // var blueLedState: bool = true;
-    stdio.writer_dma.flush() catch {};
+    stdio.dma_writer.flush() catch {};
     while (true) {
         // main loop
         // _ = stdio.write("How are you?");

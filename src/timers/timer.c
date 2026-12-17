@@ -186,9 +186,3 @@ void set_pwm_duty(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel, ui
 	case ch4: timers[timer_number]->ccr4.full32 = value; break;
 	}
 }
-
-// The return value is u32, but it is u16 for certain timers.
-uint32_t get_timer_count(enum TIMER_NUMBER timer_number)
-{
-	return timers[timer_number]->cnt.count32;
-}

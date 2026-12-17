@@ -11,7 +11,7 @@ task_t task_create(task_public_t data)
 	uint32_t task_frequency = (uint32_t)(1000.f / period_ms);
 	uint32_t divider		= scheduler_frequency / task_frequency;
 
-	task_t task = {.func = data.func, .priority = data.priority, .frequency_divider = divider, .last_run_tick = 0, .ready = false};
+	task_t task = {.func = data.func, .priority = data.priority, .frequency_divider = divider, .last_run_tick = 0, .ready = true};
 	return task;
 }
 

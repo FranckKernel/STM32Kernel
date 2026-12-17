@@ -278,7 +278,7 @@ fn uartDrain(
 
 var io_buffer: [print_message_capacity]u8 = undefined;
 
-pub var writer_dma: std.Io.Writer = .{
+pub var dma_writer: std.Io.Writer = .{
     .buffer = &io_buffer,
     .vtable = &.{
         .drain = uartDrain,
@@ -286,7 +286,7 @@ pub var writer_dma: std.Io.Writer = .{
 };
 
 pub fn test_io_writer() void {
-    var writer = writer_dma;
+    var writer = dma_writer;
     writer.print(
         \\=== Zig Writer Test ===
         \\Decimal: {d}

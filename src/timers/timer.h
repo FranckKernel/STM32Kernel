@@ -545,3 +545,25 @@ static inline uint32_t get_timer_max_counter_custom(uint32_t timer_frequency, ui
 
 #define GET_TIMER_MAX_COUNTER_CUSTOM(timer_frequency, timer_prescaler) (clock_frequency / (timer_prescaler) / (timer_frequency))
 extern uint16_t pwm_duty_steps;
+
+static inline uint32_t get_system_short_tick()
+{
+	return timers[clock_timer]->cnt.count32;
+}
+
+extern uint32_t		   clock_long_tick;
+static inline uint32_t get_system_long_tick()
+{
+	return clock_long_tick;
+}
+
+static inline struct full_timer get_clock_full_timer()
+{
+	struct full_timer ret;
+	ret.long_timer	= get_system_long_tick();
+	ret.short_timer = get_system_short_tick();
+
+	return ret;
+}
+
+uint32_t get_system_tick();

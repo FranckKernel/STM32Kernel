@@ -118,7 +118,7 @@ int main(void)
 	u2_config.hardware_control		 = usart_hwc_none;
 	u2_config.oversampling_not_over8 = usart_oversampling_16;
 
-	// config_usart(usart2, &u2_config);
+	config_usart(usart2, &u2_config);
 	configure_rcc_timers();
 	switch_to_pll(clock_frequency / 1'000'000);
 	enable_timers_rcc();
@@ -179,7 +179,7 @@ int main(void)
 		gpio_alternate_function_setup(GPIOB, 9, AF2); // AF2 does it so the following happen
 	}
 
-	// The task for timer 2.
+	// The task for timer 5
 	puts("Adding the task runned by the scheduler\n");
 	task_add((task_public_t){.func = simple_task, .period_ms = 1000, .priority = 3});
 	task_add((task_public_t){.func = simple_task2, .period_ms = 1, .priority = 10});
@@ -196,10 +196,10 @@ int main(void)
 	configure_timerPWM(TIMER4, ch1, pwm_prescaler, pwm_duty_steps); // 10 Khz pwm
 																	// set_pwm_duty(TIMER4, ch1, 1000);
 
-	puts("Configuring timer 2 (scheduler), timer 3 (The led light changer)\n");
-	configure_timer32(TIMER2, timer_prescaler, get_timer_max_counter(scheduler_frequency)); // 1 Mhz / 100 = 10 Khz
-	configure_timer16(TIMER3, timer_prescaler, get_timer_max_counter(1'000));				// 1 Khz
-	configure_timer32(TIMER5, timer_prescaler, get_timer_max_counter(2));					// 2 Hz
+	puts("Configuring timer 5 (scheduler), timer 3 (The led light changer), timer 2 (Clock)\n");
+	configure_timer32(scheduler_timer, timer_prescaler, get_timer_max_counter(scheduler_frequency)); // 1 Mhz / 100 = 10 Khz
+	configure_timer16(misc_timer, timer_prescaler, get_timer_max_counter(1'000));					 // 1 Khz
+	configure_timer32(clock_timer, 1, 0xFFFF'FFFF);													 // 2 Hz
 
 	puts("Enabling the IRQs\n");
 	nvic_enable_irq(TIM2_IRQn);
@@ -210,13 +210,13 @@ int main(void)
 
 	puts("Starting the timers\n");
 	puts("4");
-	start_timer(TIMER4);
+	start_timer(pwm_timer);
 	puts("2");
-	start_timer(TIMER2);
+	start_timer(clock_timer);
 	puts("3");
-	start_timer(TIMER3);
+	start_timer(misc_timer);
 	puts("5\n");
-	start_timer(TIMER5);
+	start_timer(scheduler_timer);
 	puts("Timer 5 started\n");
 
 	nvic_enable_irq(DMA1_Stream6_IRQn);
