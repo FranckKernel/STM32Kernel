@@ -174,14 +174,16 @@ pub fn build(b: *std.Build) void {
 
     stdio_module.addImport("wait_timeout", wait_timeout_module);
     stdio_module.addImport("usart", usart_module);
+    stdio_module.addImport("usart_dma", usart_dma_module);
     stdio_module.addImport("common_variables", common_variables_modules);
 
     data_structures_modules.addImport("common_variables", common_variables_modules);
     data_structures_modules.addImport("usart", usart_module);
-    data_structures_modules.addImport("stdio", stdio_module);
+    // data_structures_modules.addImport("stdio", stdio_module);
 
     usart_dma_module.addImport("usart", usart_module);
-    usart_dma_module.addImport("stdio", stdio_module);
+    usart_dma_module.addImport("gpio", gpio_module);
+    // usart_dma_module.addImport("stdio", stdio_module);
     usart_dma_module.addImport("macros", macros_module);
     usart_dma_module.addImport("wait_timeout", wait_timeout_module);
     usart_dma_module.addImport("dma", dma_module);

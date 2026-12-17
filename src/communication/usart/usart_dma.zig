@@ -5,12 +5,14 @@ const wait_timeout = @import("wait_timeout");
 
 const common_variables = @import("common_variables");
 
+const gpio = @import("gpio");
+
 const usart = @import("usart");
 const usart1 = usart.usart1;
 const usart2 = usart.usart2;
 const usart6 = usart.usart6;
 
-const stdio = @import("stdio");
+// const stdio = @import("stdio");
 // ========================================== DMA Usart
 var usart2_dma_busy: bool = false;
 
@@ -54,6 +56,13 @@ pub fn startUsart2DMATransfer(buffer: [*]const u8, count: u16) void {
         return;
     }
 
+    const use_usart2: bool = true;
+    const use_usart6: bool = false;
+
+    if (comptime use_usart6 and use_usart2 == true) {
+        @compileError("One or the other\n");
+    }
+
     const uartDmaConfig: dma.StreamConfig = .{
         .data_transfer_direction = .memory_to_peripheral,
         .circular_mode_enable = false,
@@ -62,17 +71,20 @@ pub fn startUsart2DMATransfer(buffer: [*]const u8, count: u16) void {
         .peripheral_data_size = .bit8,
         .memory_data_size = .bit8,
         .priority = .medium,
-        // .channel = .ch4, // Good one for printing
-        .channel = .ch5, // muted one: usart6
+        .channel = .ch4, // Good one for printing
+        // .channel = .ch5, // muted one: usart6
 
-        // .peripheral_address = &usart2.data, // Good one for printing
-        .peripheral_address = &usart6.data, // Muted one
+        .peripheral_address = &usart2.data, // Good one for printing
+        // .peripheral_address = &usart6.data, // Muted one
         .memory_address_0 = @constCast(buffer),
         .memory_address_1 = null,
         .count = count,
     };
     usart2_dma_busy = true;
-    if (true) {
+
+    if (use_usart2) {
+        dma.configure_and_start(.dma1, .s6, uartDmaConfig);
+    } else if (use_usart6) {
         dma.configure_and_start(.dma2, .s6, uartDmaConfig);
     }
 }
@@ -169,8 +181,10 @@ export fn DMA1_S6_Handler() void {
         flags.fifo_error_interrupt_flag)
     {
         // Handle DMA error.
-        usart2_dma_busy = false;
-        return;
+
+        gpio.gpioWrite(.a, 5, .high);
+        // usart2_dma_busy = false;
+        // return;
     }
 
     if (!flags.transfer_complete_interrupt_flag) return;
@@ -183,38 +197,7 @@ export fn DMA1_S6_Handler() void {
     const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
         @panic("DMA queue race condition");
     };
-    _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
-
-    msgWritting = msg;
-    startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
-}
-
-export fn DMA2_S6_Handler() void {
-    const flags: dma.StreamFlags = dma.getFlags(.dma2, .s6);
-
-    // Acknowledge all flags from this interrupt.
-    dma.clearFlags(.dma2, .s6, dma.toClearFlags(flags));
-
-    if (flags.transfer_error_interrupt_flag or
-        flags.direct_mode_error_interrupt_flag or
-        flags.fifo_error_interrupt_flag)
-    {
-        // Handle DMA error.
-        usart2_dma_busy = false;
-        return;
-    }
-
-    if (!flags.transfer_complete_interrupt_flag) return;
-
-    if (usart2_DMA_RingQueue.isEmpty()) {
-        usart2_dma_busy = false;
-        return;
-    }
-
-    const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
-        @panic("DMA queue race condition");
-    };
-    _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
+    // _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
 
     msgWritting = msg;
     startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
@@ -260,3 +243,42 @@ pub fn usart2DMANotfull() bool {
 // If using ring buffer, we must
 
 // Check if queue is empty
+
+export fn DMA2_S6_Handler() void {
+    const flags: dma.StreamFlags = dma.getFlags(.dma2, .s6);
+    // _ = stdio.vprintp("Finished a transfer\n", .{});
+
+    // Acknowledge all flags from this interrupt.
+    dma.clearFlags(.dma2, .s6, dma.toClearFlags(flags));
+
+    if (flags.transfer_error_interrupt_flag or
+        flags.direct_mode_error_interrupt_flag or
+        flags.fifo_error_interrupt_flag)
+    {
+        // Handle DMA error.
+        // _ = stdio.vprintp("DMA Error \n", .{});
+        // _ = stdio.vprintp(
+        //     "transfer error: {}, Direct mode error: {}, fifo error: {}\n",
+        //     .{ flags.transfer_error_interrupt_flag, flags.direct_mode_error_interrupt_flag, flags.fifo_error_interrupt_flag },
+        // );
+        // usart2_dma_busy = false;
+        // return;
+
+    }
+
+    if (!flags.transfer_complete_interrupt_flag) return;
+
+    if (usart2_DMA_RingQueue.isEmpty()) {
+        // _ = stdio.vprintp("Queue is now empty. \n", .{});
+        usart2_dma_busy = false;
+        return;
+    }
+
+    const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
+        @panic("DMA queue race condition");
+    };
+    // _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
+
+    msgWritting = msg;
+    startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
+}

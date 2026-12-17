@@ -113,7 +113,7 @@ int main(void)
 
 	usart_config_t u2_config = {0};
 	// u2_config.baudrate				 = usart_baudrate_115200;
-	u2_config.baudrate				 = usart_baudrate_230400;
+	u2_config.baudrate				 = usart_baudrate_38400;
 	u2_config.word_length			 = usart_word_lengths_8bits;
 	u2_config.stop_bit				 = usart_stop_bits_pub_1;
 	u2_config.stop_bit				 = 1;

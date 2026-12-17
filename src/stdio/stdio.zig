@@ -1,5 +1,6 @@
 const std = @import("std");
 const usart = @import("usart");
+const usart_dma = @import("usart_dma");
 
 const common_variables = @import("common_variables");
 
@@ -128,9 +129,7 @@ pub noinline fn vprintb(comptime fmt: []const u8, args: anytype) void {
 // ================================ DMA version ===============
 
 pub fn writed(bytes: []const u8) WriteError!usize {
-    _ = bytes;
-    return 0;
-    // return try write(bytes, usart.usart2_write_dma);
+    return try write(bytes, usart_dma.usart2_write_dma);
 }
 
 pub fn printd(comptime fmt: []const u8, args: anytype) WriteError!usize {

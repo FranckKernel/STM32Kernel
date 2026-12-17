@@ -1,7 +1,7 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const usart = @import("usart");
-const stdio = @import("stdio");
+// const stdio = @import("stdio");
 
 pub fn readField(address: *const volatile u32, comptime T: type, idx: u5) T {
     const width: u5 = @bitSizeOf(@typeInfo(T).@"enum".tag_type);
@@ -68,7 +68,7 @@ pub fn RingQueue(comptime T: type, comptime capacity: usize) type {
 
             self.tail_idx = (self.tail_idx + 1) % capacity;
             self.count += 1;
-            _ = stdio.printp("memcpy message (in enqueue slice) = {s}\n", .{self.buffer[self.tail_idx - 1].msg[0..3]}) catch {};
+            // _ = stdio.printp("memcpy message (in enqueue slice) = {s}\n", .{self.buffer[self.tail_idx - 1].msg[0..3]}) catch {};
         }
 
         pub fn dequeue(self: *Self) !T {
