@@ -122,7 +122,7 @@ vector_table:
     .word 0                  /* 66 Reserved */
     .word Default_Handler    /* 67 OTG_FS */
     .word Default_Handler    /* 68 DMA2 Stream 5 */
-    .word Default_Handler    /* 69 DMA2 Stream 6 */
+    .word DMA2_S6_Handler    /* 69 DMA2 Stream 6 */
     .word Default_Handler    /* 70 DMA2 Stream 7 */
     .word Default_Handler    /* 71 USART6 */
     .word Default_Handler    /* 72 I2C3_EV */

@@ -108,10 +108,12 @@ int main(void)
 	// rcc->ahb1_enable_register.gpio_a_enable = 1;
 
 	rcc->apb2enr.usart1_enable = 1;
+	rcc->apb2enr.usart6_enable = 1; // byte access allowed for ahb1
 	rcc->apb1enr.usart2_enable = 1; // byte access allowed for ahb1
 
-	usart_config_t u2_config		 = {0};
-	u2_config.baudrate				 = usart_baudrate_115200;
+	usart_config_t u2_config = {0};
+	// u2_config.baudrate				 = usart_baudrate_115200;
+	u2_config.baudrate				 = usart_baudrate_230400;
 	u2_config.word_length			 = usart_word_lengths_8bits;
 	u2_config.stop_bit				 = usart_stop_bits_pub_1;
 	u2_config.stop_bit				 = 1;
@@ -222,6 +224,7 @@ int main(void)
 	puts("Timer 5 started\n");
 
 	nvic_enable_irq(DMA1_Stream6_IRQn);
+	nvic_enable_irq(DMA2_Stream6_IRQn);
 
 	// This basically start the scheduler
 

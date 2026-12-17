@@ -165,8 +165,6 @@ pub fn build(b: *std.Build) void {
 
     macros_module.addImport("std_options", std_options_module);
 
-    data_structures_modules.addImport("common_variables", common_variables_modules);
-
     usart_module.addImport("macros", macros_module);
     usart_module.addImport("wait_timeout", wait_timeout_module);
     usart_module.addImport("dma", dma_module);
@@ -174,17 +172,22 @@ pub fn build(b: *std.Build) void {
     usart_module.addImport("data_structures", data_structures_modules);
     usart_module.addImport("common_variables", common_variables_modules);
 
+    stdio_module.addImport("wait_timeout", wait_timeout_module);
+    stdio_module.addImport("usart", usart_module);
+    stdio_module.addImport("common_variables", common_variables_modules);
+
+    data_structures_modules.addImport("common_variables", common_variables_modules);
+    data_structures_modules.addImport("usart", usart_module);
+    data_structures_modules.addImport("stdio", stdio_module);
+
     usart_dma_module.addImport("usart", usart_module);
+    usart_dma_module.addImport("stdio", stdio_module);
     usart_dma_module.addImport("macros", macros_module);
     usart_dma_module.addImport("wait_timeout", wait_timeout_module);
     usart_dma_module.addImport("dma", dma_module);
     usart_dma_module.addImport("gpio", gpio_module);
     usart_dma_module.addImport("data_structures", data_structures_modules);
     usart_dma_module.addImport("common_variables", common_variables_modules);
-
-    stdio_module.addImport("wait_timeout", wait_timeout_module);
-    stdio_module.addImport("usart", usart_module);
-    stdio_module.addImport("common_variables", common_variables_modules);
 
     gpio_module.addImport("macros", macros_module);
 

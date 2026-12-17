@@ -30,8 +30,8 @@ export fn zig_main() noreturn {
         usart.config_usart(usart.usart2, usart2_config);
     }
 
-    const usart1_config: usart.UsartConfig = .{ .baudrate = .baudrate_2400 };
-    usart.config_usart(usart.usart1, usart1_config);
+    const usart6_config: usart.UsartConfig = .{ .baudrate = .baudrate_2400 };
+    usart.config_usart(usart.usart6, usart6_config);
 
     // vprint("\n\n===Welcome to zig ====\n\n", .{});
 
@@ -72,18 +72,18 @@ export fn zig_main() noreturn {
     // comptime for (0..8) |i| {
     //     // @compileLog("Index:", i);
     // };
-    const a = usart_dma.usart2_DMA_RingQueue;
+    const a = &usart_dma.usart2_DMA_RingQueue;
     var x: [8]usize = @splat(0);
     for (0..8) |i| {
         const letter: u8 = 'A' + @as(u8, @intCast(i % 26));
         const msg: [512]u8 = @splat(letter);
         x[i] = usart_dma.usart2_write_dma(&msg); // waitSeconds(0.1);
 
-        stdio.vprintp("\ni = {}, Count = {}, Tail idx: {} Head idx = {}\n", .{ i, a.count, a.head_idx, a.tail_idx });
-        for (0..i + 1) |j| {
-            stdio.vprintp("     j = {}, message = '{any}'\n", .{ j, a.buffer[i].msg[0..10] });
+        stdio.vprintp("\n\n\ni = {}, Count = {}, Head idx: {}, Tail idx = {}\n", .{ i, a.count, a.head_idx, a.tail_idx });
+        for (0..i) |j| {
+            stdio.vprintp("     j = {}, message = '{s}'\n", .{ j, a.buffer[j].msg[0..10] });
         }
-        stdio.vprintp("\n\n\n", .{});
+        stdio.vprintp("\n", .{});
     }
 
     // waitSeconds(1);
@@ -92,7 +92,7 @@ export fn zig_main() noreturn {
         stdio.vprintp("i = {}, qty = {}\n", .{ i, x[i] });
     }
 
-    stdio.vprintp("\nCount = {}, Tail idx: {} Head idx = {}\n", .{ a.count, a.head_idx, a.tail_idx });
+    stdio.vprintp("\nCount = {}, Head idx = {}, Tail idx = {}\n", .{ a.count, a.head_idx, a.tail_idx });
 
     if (true) {
         // @panic("Panic works\n");

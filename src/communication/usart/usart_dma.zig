@@ -8,6 +8,9 @@ const common_variables = @import("common_variables");
 const usart = @import("usart");
 const usart1 = usart.usart1;
 const usart2 = usart.usart2;
+const usart6 = usart.usart6;
+
+const stdio = @import("stdio");
 // ========================================== DMA Usart
 var usart2_dma_busy: bool = false;
 
@@ -59,17 +62,18 @@ pub fn startUsart2DMATransfer(buffer: [*]const u8, count: u16) void {
         .peripheral_data_size = .bit8,
         .memory_data_size = .bit8,
         .priority = .medium,
-        .channel = .ch4,
+        // .channel = .ch4, // Good one for printing
+        .channel = .ch5, // muted one: usart6
 
-        .peripheral_address = &usart1.data, // BUG. This is particularly bad. I put it to usart1 so it does nothing
-        // .peripheral_address = &usart2.data,
+        // .peripheral_address = &usart2.data, // Good one for printing
+        .peripheral_address = &usart6.data, // Muted one
         .memory_address_0 = @constCast(buffer),
         .memory_address_1 = null,
         .count = count,
     };
     usart2_dma_busy = true;
     if (true) {
-        dma.configure_and_start(.dma1, .s6, uartDmaConfig);
+        dma.configure_and_start(.dma2, .s6, uartDmaConfig);
     }
 }
 
@@ -140,6 +144,8 @@ fn usart2_write_dma_short(str: []const u8) usize {
 
             return 0;
         };
+        // When it successfuly enqueue
+        return str.len;
     }
 
     // It wasn't busy
@@ -177,6 +183,38 @@ export fn DMA1_S6_Handler() void {
     const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
         @panic("DMA queue race condition");
     };
+    _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
+
+    msgWritting = msg;
+    startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
+}
+
+export fn DMA2_S6_Handler() void {
+    const flags: dma.StreamFlags = dma.getFlags(.dma2, .s6);
+
+    // Acknowledge all flags from this interrupt.
+    dma.clearFlags(.dma2, .s6, dma.toClearFlags(flags));
+
+    if (flags.transfer_error_interrupt_flag or
+        flags.direct_mode_error_interrupt_flag or
+        flags.fifo_error_interrupt_flag)
+    {
+        // Handle DMA error.
+        usart2_dma_busy = false;
+        return;
+    }
+
+    if (!flags.transfer_complete_interrupt_flag) return;
+
+    if (usart2_DMA_RingQueue.isEmpty()) {
+        usart2_dma_busy = false;
+        return;
+    }
+
+    const msg: UsartMessage = usart2_DMA_RingQueue.dequeue() catch {
+        @panic("DMA queue race condition");
+    };
+    _ = stdio.vprintp("Dequeued message: {s}\n", .{msg.msg});
 
     msgWritting = msg;
     startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
