@@ -143,7 +143,7 @@ void switch_to_pll(uint8_t clock_frequency_MHz)
 	// 2. PLL config, PLL is still off. HSI stays on (it is the PLL source).
 	rcc_pllcfgr_t pll_config   = rcc->pllcfgr;
 	pll_config.m_divider	   = 8; // 16 / 8 = 2
-	pll_config.n_multiplicator = 96;
+	pll_config.n_multiplicator = clock_frequency_MHz;
 	pll_config.p_divisor	   = pllp_2; // (16 / m
 	pll_config.src			   = pll_src_hsi;
 	pll_config.q_divisor	   = 4;

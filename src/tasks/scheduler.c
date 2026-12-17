@@ -8,6 +8,8 @@ bool	 first_run		= true;
 uint8_t	 task_running[(MAX_TASK + sizeof(uint8_t) - 1) / sizeof(uint8_t)];
 bool	 some_task_is_running = false;
 
+bool in_critical_path = false;
+
 task_list_t task_list = {.task_count = 0, .tasks = {0}};
 // IMPORTANT: The registers are not saved and restored!
 // So, this would cause weird behavior when registers are saved and restored
@@ -39,6 +41,12 @@ void SchedulerTimerHandler(void)
 		}
 	}
 #endif
+
+	scheduler_tick++;
+	if (in_critical_path)
+	{
+		return;
+	}
 
 	if (!some_task_is_running)
 	{

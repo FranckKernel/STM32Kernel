@@ -3,6 +3,10 @@ const usart = @import("usart");
 
 const common_variables = @import("common_variables");
 
+const wait_timeout = @import("wait_timeout");
+
+const waitSeconds = wait_timeout.waitSeconds;
+
 var activation_flag: u32 = 0;
 pub inline fn activateModuleStdio() void {
     const ptr: *volatile u32 = &activation_flag;
@@ -330,21 +334,6 @@ pub fn test_io_writer() void {
     writer.flush() catch {};
 }
 
-pub extern fn get_time_s() f32;
-pub extern fn get_time_ms() f32;
-
-pub fn waitSeconds(waitTimeSeconds: f32) void {
-    const startTime: f32 = get_time_s();
-
-    while (true) {
-        const nowTime: f32 = get_time_s();
-        const deltaTime = nowTime - startTime;
-        if (deltaTime > waitTimeSeconds) {
-            return;
-        }
-    }
-}
-
 // =============================== Usage example
 pub const Bin32 = struct {
     v: u32,
@@ -363,8 +352,6 @@ pub fn to_bin32(v: u32) Bin32 {
     return .{ .v = v };
 }
 
-extern fn wait_seconds_noop(seconds: f32) void;
-
 pub noinline fn print_example() void {
     const sr: u32 = (0x4000_4400);
     vprintb("How are you, 27 = {}\r\n", .{27});
@@ -379,6 +366,6 @@ pub noinline fn print_example() void {
     // vprintb("sr = {f}\r\n", .{Bin32{ .v = 0x4000_4400 }});
     vprintb("sr2 = {f}\r\n", .{to_bin32(0x4000_4400)});
 
-    wait_seconds_noop(0.5); // Need a wait. Otherwise fucked
+    wait_timeout.waitSecondsNoop(0.5); // Need a wait. Otherwise fucked
     vprintb("End of the tests/example\n", .{});
 }

@@ -61,4 +61,5 @@ float			   get_time_s()
 
 float get_time_ms()
 {
+	return ((float)(get_system_short_tick()) / (float)clock_frequency) * 1000;
 }

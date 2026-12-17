@@ -66,10 +66,35 @@ pub fn build(b: *std.Build) void {
     build_options.addOption(bool, "checkVolatility", checkVolatility);
 
     // ======================= Specific modules
+
+    const std_options_module = b.createModule(.{
+        .root_source_file = b.path("kernel/std_options.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const macros_module = b.createModule(.{
+        .root_source_file = b.path("common/macros.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const wait_timeout_module = b.createModule(.{
+        .root_source_file = b.path("timers/wait_timeout.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const common_variables_modules = b.createModule(.{
+        .root_source_file = b.path("./common/common_variables.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const data_structures_modules = b.createModule(.{
+        .root_source_file = b.path("common/data_structures.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const support_array_in_packed_struct: bool = false;
-
     const gpio_path = if (support_array_in_packed_struct) "gpio/gpio.zig" else "gpio/gpio_c.zig";
-
     const gpio_module = b.createModule(.{
         .root_source_file = b.path(gpio_path),
         .target = target,
@@ -82,29 +107,6 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
-    const macros_module = b.createModule(.{
-        .root_source_file = b.path("common/macros.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-
-    const data_structures_modules = b.createModule(.{
-        .root_source_file = b.path("common/data_structures.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-
-    const std_options_module = b.createModule(.{
-        .root_source_file = b.path("kernel/std_options.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-
-    const common_variables_modules = b.createModule(.{
-        .root_source_file = b.path("./common/common_variables.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
     const stdio_module = b.createModule(.{
         .root_source_file = b.path("stdio/stdio.zig"),
         .target = target,
@@ -149,6 +151,7 @@ pub fn build(b: *std.Build) void {
     main_module.addImport("macros", macros_module);
     main_module.addImport("usart", usart_module);
     main_module.addImport("dma", dma_module);
+    main_module.addImport("wait_timeout", wait_timeout_module);
 
     std_options_module.addImport("stdio", stdio_module);
 
@@ -157,11 +160,13 @@ pub fn build(b: *std.Build) void {
     data_structures_modules.addImport("common_variables", common_variables_modules);
 
     usart_module.addImport("macros", macros_module);
+    usart_module.addImport("wait_timeout", wait_timeout_module);
     usart_module.addImport("dma", dma_module);
     usart_module.addImport("gpio", gpio_module);
     usart_module.addImport("data_structures", data_structures_modules);
     usart_module.addImport("common_variables", common_variables_modules);
 
+    stdio_module.addImport("wait_timeout", wait_timeout_module);
     stdio_module.addImport("usart", usart_module);
     stdio_module.addImport("common_variables", common_variables_modules);
 

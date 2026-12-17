@@ -2,6 +2,7 @@ const std = @import("std");
 const macros = @import("macros");
 const dma = @import("dma");
 const ds = @import("data_structures");
+const wait_timeout = @import("wait_timeout");
 
 // Undeeded
 const gpio = @import("gpio");
@@ -594,14 +595,38 @@ fn usart2_write_dma_short(str: []const u8) usize {
         // If using a ring buffer
         // usart2_DMA_RingQueue;
         // The ring buffer should memcpy to get itself
-        usart2_DMA_RingQueue.enqueueSlice(str, print_message_capacity) catch {
+        usart2_DMA_RingQueue.enqueueSlice(str, print_message_capacity) catch |e| {
+            if (e == error.TooLarge) {
+                @panic("Sent a message that's too big. This should never happen!");
+            }
+            const waitIfCantEnqueue = true;
+            if (comptime waitIfCantEnqueue) {
+                const max_time: f32 = @as(f32, @floatFromInt(print_message_capacity)) * 16.0 * 1.01 / 115200.0;
+
+                wait_timeout.waitUntilOrTimeoutVoid(max_time, usart2DMANotfull) catch {
+                    // Timeout, somewhat bad
+                    // Alarm
+                    return 0;
+                };
+
+                usart2_DMA_RingQueue.enqueueSlice(str, print_message_capacity) catch {
+                    // Major fuckup.
+                    //
+                    @panic("Tried to enqueue when it should be empty. This is a race condition" ++
+                        "where Interrupts, scheduled tasks, user main. Calls this function without being completely done");
+                };
+            } else {
+                // Alarm, print not gonna happen
+
+            }
+
             return 0;
         };
-    } else {
-        @memcpy(msgWritting.msg[0..str.len], str);
-        startUsart2DMATransfer(&msgWritting.msg, @intCast(str.len));
     }
 
+    // It wasn't busy
+    @memcpy(msgWritting.msg[0..str.len], str);
+    startUsart2DMATransfer(&msgWritting.msg, @intCast(str.len));
     return str.len;
 }
 
@@ -637,6 +662,18 @@ export fn DMA1_S6_Handler() void {
 
     msgWritting = msg;
     startUsart2DMATransfer(&msgWritting.msg, msgWritting.len);
+}
+
+pub fn usart2DMAWaitEmpty() void {
+    while (!usart2_DMA_RingQueue.isEmpty()) {}
+}
+
+pub fn usart2DMAWaitNotFull() void {
+    while (!usart2_DMA_RingQueue.isFull()) {}
+}
+
+pub fn usart2DMANotfull() bool {
+    return !usart2_DMA_RingQueue.isFull();
 }
 
 // Transfer complete, actually do something with this.

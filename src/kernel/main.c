@@ -229,7 +229,7 @@ int main(void)
 	// gpio_port_mode_setup(INPUT_LETTER, INPUT_PIN, GPIO_PORT_MODE_INPUT);
 	// gpio_pull_mode_setup(INPUT_LETTER, INPUT_PIN, GPIO_PORT_PULL_MODE_UP);
 
-	usart2_rw_macro_test();
+	// usart2_rw_macro_test();
 
 	int r = puts("\n\n\n================================ START OF 'UserSpace' main loop ====================\n\n\n");
 	// volatile double x = get_time_s();
@@ -279,7 +279,7 @@ void usart2_rw_macro_test(void)
 	(void)status;
 #elif MACRO_TESTER == 2
 	usart_data_t data = {0};
-	data.data		  = 0xff;
+	data.data		  = 'd';
 	WRITE32(&usart2->data, data);
 #elif MACRO_TESTER == 3
 	FORCE_WRITE32(&usart2->data, (uint32_t)0xff);

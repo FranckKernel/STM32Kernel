@@ -1,8 +1,9 @@
 const std = @import("std");
 const builtin = @import("builtin");
 const std_options = @import("std_options"); // My own thing
-const usart = @import("usart");
 
+const wait_timeout = @import("wait_timeout");
+const usart = @import("usart");
 const macros = @import("macros");
 const gpio = @import("gpio");
 const stdio = @import("stdio");
@@ -12,14 +13,12 @@ const print = stdio.print;
 const vprint = stdio.vprintp;
 const vprintb = stdio.vprintb;
 
-const waitSeconds = stdio.waitSeconds;
+const waitSeconds = wait_timeout.waitSeconds;
 
 pub const panic = std.debug.FullPanic(std_options.kernel_panic_handler);
 
 const input_pin: u32 = 12;
 // const input_letter :
-
-extern fn wait_seconds_noop(seconds: f32) void;
 
 export fn zig_main() noreturn {
     // setup
@@ -57,19 +56,23 @@ export fn zig_main() noreturn {
 
     // stdio.vprintp("\n\n\n", .{});
     // waitSeconds(1);
-    stdio.dma_writer.print("Quick call: {c}\n", .{'z'}) catch {};
+    // stdio.dma_writer.print("Quick call: {c}\n", .{'z'}) catch {};
+    // stdio.dma_writer.flush() catch {};
     // stdio.test_io_writer();
 
     // stdio.vprintp("\n\n\n", .{});
 
-    waitSeconds(5);
+    waitSeconds(1);
+    usart.usart2DMAWaitEmpty();
 
     // comptime for (0..8) |i| {
     //     // @compileLog("Index:", i);
     // };
     for (0..8) |i| {
-        _ = stdio.printd("The letter is .{}\n", .{i}) catch {
-            _ = stdio.writep("failed\n") catch {};
+        _ = stdio.printd("The letter is {}\n", .{i}) catch {
+            usart.usart2DMAWaitEmpty();
+            waitSeconds(1);
+            // _ = stdio.writep("failed\n") catch {};
         };
     }
 
