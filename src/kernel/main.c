@@ -107,6 +107,7 @@ int main(void)
 	enable_gpio_clock(GPIOB);
 	// rcc->ahb1_enable_register.gpio_a_enable = 1;
 
+	rcc->apb2enr.usart1_enable = 1;
 	rcc->apb1enr.usart2_enable = 1; // byte access allowed for ahb1
 
 	usart_config_t u2_config		 = {0};

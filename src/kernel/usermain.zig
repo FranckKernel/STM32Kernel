@@ -4,6 +4,7 @@ const std_options = @import("std_options"); // My own thing
 
 const wait_timeout = @import("wait_timeout");
 const usart = @import("usart");
+const usart_dma = @import("usart_dma");
 const macros = @import("macros");
 const gpio = @import("gpio");
 const stdio = @import("stdio");
@@ -29,30 +30,33 @@ export fn zig_main() noreturn {
         usart.config_usart(usart.usart2, usart2_config);
     }
 
-    vprint("\n\n===Welcome to zig ====\n\n", .{});
+    const usart1_config: usart.UsartConfig = .{ .baudrate = .baudrate_2400 };
+    usart.config_usart(usart.usart1, usart1_config);
+
+    // vprint("\n\n===Welcome to zig ====\n\n", .{});
 
     // _ = usart.usart2_write("Writting in the foreground!\n");
     // _ = usart.usart2_write_background("Writting in the background!\n");
     // dma.activateModuleDMA(); // No activation. Just for lsp. (Force no linktime optimisation exclusion)
     //
     // stdio.print_example();
-    _ = usart.usart2_write_dma("Hello From DMA!\n");
+    // _ = usart.usart2_write_dma("Hello From DMA!\n");
+    //
+    // _ = usart.usart2_write_dma("Hello From DMA (2)!\n");
 
-    _ = usart.usart2_write_dma("Hello From DMA (2)!\n");
-
-    stdio.vprintd(
-        \\=== Zig Writer Test ===
-        \\Decimal: {d}
-        \\Hex:     0x{x}
-        \\Binary:  {b}
-        \\Padded:  {d:0>8}
-        \\String:  {s}
-        \\Char:    {c}
-        \\Float:   {d:.2}
-        \\Repeated: {s}
-        \\=======================
-        \\
-    , .{ 123456, 0xDEADBEEF, 0b101101, 42, "Hello STM32", 'Z', 3.14159, "UART" });
+    // stdio.vprintd(
+    //     \\=== Zig Writer Test ===
+    //     \\Decimal: {d}
+    //     \\Hex:     0x{x}
+    //     \\Binary:  {b}
+    //     \\Padded:  {d:0>8}
+    //     \\String:  {s}
+    //     \\Char:    {c}
+    //     \\Float:   {d:.2}
+    //     \\Repeated: {s}
+    //     \\=======================
+    //     \\
+    // , .{ 123456, 0xDEADBEEF, 0b101101, 42, "Hello STM32", 'Z', 3.14159, "UART" });
 
     // stdio.vprintp("\n\n\n", .{});
     // waitSeconds(1);
@@ -62,19 +66,33 @@ export fn zig_main() noreturn {
 
     // stdio.vprintp("\n\n\n", .{});
 
-    waitSeconds(1);
-    usart.usart2DMAWaitEmpty();
+    // waitSeconds(1);
+    // usart.usart2DMAWaitEmpty();
 
     // comptime for (0..8) |i| {
     //     // @compileLog("Index:", i);
     // };
+    const a = usart_dma.usart2_DMA_RingQueue;
+    var x: [8]usize = @splat(0);
     for (0..8) |i| {
-        _ = stdio.printd("The letter is {}\n", .{i}) catch {
-            usart.usart2DMAWaitEmpty();
-            waitSeconds(1);
-            // _ = stdio.writep("failed\n") catch {};
-        };
+        const letter: u8 = 'A' + @as(u8, @intCast(i % 26));
+        const msg: [512]u8 = @splat(letter);
+        x[i] = usart_dma.usart2_write_dma(&msg); // waitSeconds(0.1);
+
+        stdio.vprintp("\ni = {}, Count = {}, Tail idx: {} Head idx = {}\n", .{ i, a.count, a.head_idx, a.tail_idx });
+        for (0..i + 1) |j| {
+            stdio.vprintp("     j = {}, message = '{any}'\n", .{ j, a.buffer[i].msg[0..10] });
+        }
+        stdio.vprintp("\n\n\n", .{});
     }
+
+    // waitSeconds(1);
+
+    for (0..8) |i| {
+        stdio.vprintp("i = {}, qty = {}\n", .{ i, x[i] });
+    }
+
+    stdio.vprintp("\nCount = {}, Tail idx: {} Head idx = {}\n", .{ a.count, a.head_idx, a.tail_idx });
 
     if (true) {
         // @panic("Panic works\n");
@@ -92,6 +110,8 @@ export fn zig_main() noreturn {
 
     // var blueLedState: bool = true;
     stdio.dma_writer.flush() catch {};
+
+    stdio.vprintp("Ok, entering while loop\n", .{});
     while (true) {
         // main loop
         // _ = stdio.write("How are you?");

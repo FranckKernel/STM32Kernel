@@ -127,16 +127,18 @@ pub noinline fn vprintb(comptime fmt: []const u8, args: anytype) void {
 
 // ================================ DMA version ===============
 
-pub fn write_dma(bytes: []const u8) WriteError!usize {
-    return try write(bytes, usart.usart2_write_dma);
+pub fn writed(bytes: []const u8) WriteError!usize {
+    _ = bytes;
+    return 0;
+    // return try write(bytes, usart.usart2_write_dma);
 }
 
 pub fn printd(comptime fmt: []const u8, args: anytype) WriteError!usize {
-    return try print(fmt, args, write_dma);
+    return try print(fmt, args, writed);
 }
 
 pub noinline fn vprintd(comptime fmt: []const u8, args: anytype) void {
-    vprint(fmt, args, write_dma);
+    vprint(fmt, args, writed);
 }
 
 // ====================== Stdio writter.
@@ -148,7 +150,7 @@ fn uartDrain(
     data: []const []const u8, // An array of strings.
     splat: usize, // Splat is an optimisation thing.
 ) std.Io.Writer.Error!usize {
-    const stdio_writter = write_dma;
+    const stdio_writter = writed;
 
     // TODO:
     // Handle empty data.

@@ -107,6 +107,12 @@ pub fn build(b: *std.Build) void {
         .optimize = optimize,
     });
 
+    const usart_dma_module = b.createModule(.{
+        .root_source_file = b.path("communication/usart/usart_dma.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const stdio_module = b.createModule(.{
         .root_source_file = b.path("stdio/stdio.zig"),
         .target = target,
@@ -151,6 +157,7 @@ pub fn build(b: *std.Build) void {
     main_module.addImport("std_options", std_options_module);
     main_module.addImport("macros", macros_module);
     main_module.addImport("usart", usart_module);
+    main_module.addImport("usart_dma", usart_dma_module);
     main_module.addImport("dma", dma_module);
     main_module.addImport("wait_timeout", wait_timeout_module);
 
@@ -166,6 +173,14 @@ pub fn build(b: *std.Build) void {
     usart_module.addImport("gpio", gpio_module);
     usart_module.addImport("data_structures", data_structures_modules);
     usart_module.addImport("common_variables", common_variables_modules);
+
+    usart_dma_module.addImport("usart", usart_module);
+    usart_dma_module.addImport("macros", macros_module);
+    usart_dma_module.addImport("wait_timeout", wait_timeout_module);
+    usart_dma_module.addImport("dma", dma_module);
+    usart_dma_module.addImport("gpio", gpio_module);
+    usart_dma_module.addImport("data_structures", data_structures_modules);
+    usart_dma_module.addImport("common_variables", common_variables_modules);
 
     stdio_module.addImport("wait_timeout", wait_timeout_module);
     stdio_module.addImport("usart", usart_module);
