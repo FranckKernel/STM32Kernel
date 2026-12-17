@@ -342,8 +342,6 @@ pub fn config_usart(usart: *volatile Usart, config: UsartConfig) void {
     usart.cr3 = cr3_temp;
 }
 
-extern fn get_system_tick() i32;
-
 const sr: *volatile u32 = @ptrFromInt(0x4000_4400);
 const dr: *volatile u32 = @ptrFromInt(0x4000_4404);
 
@@ -353,13 +351,15 @@ pub fn write_u8_raw(value: u8) void {
 }
 
 const max_system_tick_diff: u32 = 100000;
+extern fn get_system_short_tick_e() i32;
+// The external c version.
 
 pub fn write_u8(usart: *volatile Usart, value: u8) bool {
     //
-    const system_tick = get_system_tick();
+    const system_tick = get_system_short_tick_e();
     while (!read32(&usart.status).transmit_data_register_empty) {
         // -
-        const new_st: i32 = get_system_tick();
+        const new_st: i32 = get_system_short_tick_e();
         if (new_st - system_tick >= max_system_tick_diff) {
             // With this check, if the scheduler is called twice while this runs
             // We leave early, something bad happened
@@ -388,10 +388,10 @@ pub noinline fn write_u8_nocheck(usart: *volatile Usart, value: u8) bool {
 }
 
 pub fn write(usart: *volatile Usart, str: []const u8) usize {
-    const system_tick = get_system_tick();
+    const system_tick = get_system_short_tick_e();
     for (0..str.len) |i| {
         const timed_out: bool = write_u8(usart, str[i]);
-        if (timed_out or get_system_tick() - system_tick >= max_system_tick_diff)
+        if (timed_out or get_system_short_tick_e() - system_tick >= max_system_tick_diff * 512)
         // This writter is very slow.
         // It is completely possible to stall due to writting.
         // And spend many scheduler cycle writting. (Since this is a polling write)

@@ -62,9 +62,3 @@ void SchedulerTimerHandler(void)
 	}
 }
 void Timer5Handler(void) __attribute__((alias("SchedulerTimerHandler")));
-
-uint32_t get_system_tick()
-{
-	// A temporary thing
-	return scheduler_tick;
-}

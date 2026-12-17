@@ -1,6 +1,7 @@
 #include "macros.h"
 #include "stdio.h"
 #include "string.h"
+#include "timer.h"
 #include "timer_frequency.h"
 #include "usart.h"
 #include <math.h>
@@ -125,14 +126,15 @@ void config_usart(volatile usart_t *const usart, const usart_config_t *const con
 	WRITE32(&usart->cr3, cr3_temp);
 }
 
-uint32_t get_system_tick();
+// From timers.h
+static const uint32_t max_system_tick_diff = 10000;
 
 /*
 returns true if timed out
 */
 bool usart_write_u8(volatile usart_t *const usart, uint8_t value)
 {
-	uint32_t system_tick = get_system_tick();
+	uint32_t system_tick = get_system_short_tick();
 	while (!READ32(&usart->status).transmit_data_register_empty)
 	{
 		// Just poll till the data is empty and I can send it
@@ -140,8 +142,8 @@ bool usart_write_u8(volatile usart_t *const usart, uint8_t value)
 		// For now, i'm leaving 2 scheduler tick, which is horrible.
 		// But what if it schedules mid function.
 
-		uint32_t new_st = get_system_tick();
-		if (new_st - system_tick >= 1000000)
+		uint32_t new_st = get_system_short_tick();
+		if (new_st - system_tick >= max_system_tick_diff)
 		{
 			// With this check, if the scheduler is called twice while this runs
 			// We leave early, something bad happened
@@ -160,11 +162,11 @@ int usart_write_n(volatile usart_t *const usart, const char *str, int len)
 		return 0;
 	}
 
-	uint32_t system_tick = get_system_tick();
+	uint32_t system_tick = get_system_short_tick();
 	for (int i = 0; i < len; i++)
 	{
 		bool timed_out = usart_write_u8(usart, str[i]);
-		if (timed_out || get_system_tick() - system_tick >= 10000)
+		if (timed_out || get_system_short_tick() - system_tick >= max_system_tick_diff * 512)
 		// The scheduler is very slow.
 		// It is completely possible to stall due to writting.
 		// Baud rate = 38kHz.

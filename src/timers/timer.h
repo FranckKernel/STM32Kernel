@@ -565,5 +565,3 @@ static inline struct full_timer get_clock_full_timer()
 
 	return ret;
 }
-
-uint32_t get_system_tick();

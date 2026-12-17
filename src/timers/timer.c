@@ -186,3 +186,22 @@ void set_pwm_duty(enum TIMER_NUMBER timer_number, enum TIMER_CHANNEL channel, ui
 	case ch4: timers[timer_number]->ccr4.full32 = value; break;
 	}
 }
+
+uint32_t get_system_short_tick_e()
+{
+	return timers[clock_timer]->cnt.count32;
+}
+
+uint32_t get_system_long_tick_e()
+{
+	return clock_long_tick;
+}
+
+struct full_timer get_clock_full_timer_e()
+{
+	struct full_timer ret;
+	ret.long_timer	= get_system_long_tick();
+	ret.short_timer = get_system_short_tick();
+
+	return ret;
+}
