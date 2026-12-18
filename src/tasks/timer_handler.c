@@ -6,6 +6,7 @@
 
 // 4 is used for pwm right now
 
+// Timer 3
 void MiscTimerHandler(void)
 {
 	// I should probably use Tim3 for encoder
@@ -15,6 +16,8 @@ void MiscTimerHandler(void)
 		return;
 	}
 	timers[misc_timer]->sr.update_interrupt_pending = 0; // clear first
+
+	gpio_write(GPIOA, 5, 1);
 
 	static int16_t			dir		   = 1;
 	static volatile int16_t brightness = 0;

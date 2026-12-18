@@ -218,9 +218,9 @@ int main(void)
 	puts("2");
 	start_timer(clock_timer);
 	puts("3");
-	// start_timer(misc_timer);
+	start_timer(misc_timer);
 	puts("5\n");
-	// start_timer(scheduler_timer);
+	start_timer(scheduler_timer);
 	puts("Timer 5 started\n");
 
 	nvic_enable_irq(DMA1_Stream6_IRQn);
@@ -246,13 +246,23 @@ int main(void)
 		enable_dma_clock(DMA2);
 	}
 	zig_main();
+	int16_t		   brightness = 0;
+	static int16_t dir		  = 1;
 	while (1)
 	{
 		uint8_t button = !gpio_read(INPUT_LETTER, INPUT_PIN);
 		gpio_write(GPIOA, 5, button);
 		// set_pwm_duty(TIMER4, ch1, brightness);
-		puts("Hello\r\n");
-		wait_seconds_noop(1);
+		// puts("Hello\r\n");
+		// wait_seconds_noop(0.001);
+		//
+		// if (brightness == 0)
+		// 	dir = 1; // at bottom, go up
+		// if (brightness == pwm_duty_steps)
+		// 	dir = -1; // at top, go down
+		//
+		// brightness += dir;
+		// set_pwm_duty(pwm_timer, ch1, brightness);
 
 		// nvic_trigger_irq(TIM5_IRQn);
 
