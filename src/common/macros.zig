@@ -366,7 +366,9 @@ test "writeFieldBetter - write enum fake array elements" {
     const ptr: *volatile TestRegister = &test_register;
 
     writeFieldBetter(ptr, "states", 0, .high);
+
     writeFieldBetter(ptr, "states", 1, .alternate);
+
     writeFieldBetter(ptr, "states", 2, .analog);
     writeFieldBetter(ptr, "states", 3, .low);
 

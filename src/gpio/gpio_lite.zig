@@ -9,10 +9,10 @@ pub const GpioPortMode = enum(u2) {
 };
 
 const GpioPortModeRegister = packed struct(u32) {
-    // pin: [16]GpioPortMode,
+    pin: [16]GpioPortMode,
     // pin: [2]u16,
     // pin: [16]u2,
-    pin: u32,
+    // pin: u32,
 
     // All give the same error message
 };

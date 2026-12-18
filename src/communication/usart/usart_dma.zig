@@ -137,6 +137,8 @@ fn usart2_write_dma_short(str: []const u8) usize {
             if (comptime waitIfCantEnqueue) {
                 const max_time: f32 = @as(f32, @floatFromInt(print_message_capacity)) * 16.0 * 1.01 / 115200.0;
 
+                // gpio.gpioWrite(.a, 5, .high);
+                // while (true) {}
                 wait_timeout.waitUntilOrTimeoutVoid(max_time, usart2DMANotfull) catch {
                     // Timeout, somewhat bad
                     // Alarm
@@ -151,7 +153,7 @@ fn usart2_write_dma_short(str: []const u8) usize {
                 };
             } else {
                 // Alarm, print not gonna happen
-
+                // gpio.gpioWrite(.a, 5, .high);
             }
 
             return 0;
@@ -182,7 +184,9 @@ export fn DMA1_S6_Handler() void {
     {
         // Handle DMA error.
 
-        gpio.gpioWrite(.a, 5, .high);
+        // It seems that fifo error always happen idk
+
+        // gpio.gpioWrite(.a, 5, .high);
         // usart2_dma_busy = false;
         // return;
     }

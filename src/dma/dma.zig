@@ -558,15 +558,15 @@ pub fn getFlags(comptime controller: Controller, comptime stream: StreamNumber) 
     return .{};
 }
 
-pub inline fn clearFlags(comptime controller: Controller, comptime stream: StreamNumber, flags: StreamFlagsClear) void {
+pub inline fn clearFlags(comptime controller: Controller, comptime stream: StreamNumber, flags_to_clear: StreamFlagsClear) void {
     const dma_ptr: *volatile DMA = dmas[@backingInt(controller)];
     const streamNumber: u3 = @backingInt(stream);
     const idx: u2 = @truncate(streamNumber);
 
     if (streamNumber < 4) {
-        dma_ptr.lifcr = Lifcr.clearFlags(idx, flags);
+        dma_ptr.lifcr = Lifcr.clearFlags(idx, flags_to_clear);
     } else {
-        dma_ptr.hifcr = Hifcr.clearFlags(idx, flags);
+        dma_ptr.hifcr = Hifcr.clearFlags(idx, flags_to_clear);
     }
 }
 // ========================= Test to be called, to check the assembly
